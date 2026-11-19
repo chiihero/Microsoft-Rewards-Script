@@ -59,11 +59,21 @@ function readText(value: unknown): string {
     return ''
 }
 
+/** gmya.net 免费档限流：上层用这个标记做退避，普通格式异常仍按失败处理 */
+export class ChinaApiRateLimitError extends Error {
+    constructor(
+        readonly source: string,
+        detail: string
+    ) {
+        super(`${source} 触发限流：${detail}（建议配置 searchSettings.chinaApi.appkey）`)
+        this.name = 'ChinaApiRateLimitError'
+    }
+}
+
 export class QuerySources {
     private readonly feeds = new Map<string, { expires: number; topics: Promise<QueryTopic[]> }>()
 
     constructor(private readonly bot: QueryContext) {}
-
     private request<T>(origin: QueryOrigin, language?: string, country?: string): Promise<HttpResponse<T>> {
         const locale = resolveQueryLocale(this.bot)
         const requestLanguage = language ?? origin.language ?? locale.language
@@ -391,6 +401,134 @@ export class QuerySources {
             })
         }
         return topics
+    }
+
+    /**
+     * 中国热搜（gmya.net 聚合百度/头条/抖音/微博/知乎）。
+     * 免费档有激进限流：源间随机退避，命中 403 后指数退避；配置 appkey 后不再退避。
+     */
+    async getChinaTrends(language = 'zh'): Promise<QueryTopic[]> {
+        const allSources = ['BaiduHot', 'TouTiaoHot', 'DouYinHot', 'WeiBoHot', 'ZhiHuHot']
+        const baseUrl = 'https://api.gmya.net/Api/'
+        const appkey = this.bot.config.searchSettings.chinaApi?.appkey?.trim() ?? ''
+        const hasAppkey = appkey.length > 0
+        const primaryCount = hasAppkey ? 2 : 1
+        const order = [...allSources].sort(() => Math.random() - 0.5)
+        const primary = order.slice(0, primaryCount)
+        const fallback = order.slice(primaryCount)
+        const titles = new Map<string, number>()
+        let backoffMultiplier = 1
+
+        const backoff = async (): Promise<void> => {
+            if (hasAppkey) return
+            const min = 1200 * backoffMultiplier
+            const max = 2500 * backoffMultiplier
+            await new Promise(resolve => setTimeout(resolve, min + Math.random() * (max - min)))
+        }
+
+        const collect = async (site: string): Promise<number> => {
+            const url = appkey ? `${baseUrl}${site}?format=json&appkey=${appkey}` : `${baseUrl}${site}`
+            const origin: QueryOrigin = { source: `china.${site}`, sourceUrl: url, language, country: 'CN' }
+            let response: HttpResponse<unknown>
+            try {
+                response = await this.request<unknown>(origin)
+            } catch (error) {
+                const status = (error as { status?: number }).status
+                if (status === 403 || status === 429) {
+                    throw new ChinaApiRateLimitError(site, `HTTP ${status}`)
+                }
+                throw error
+            }
+            const body = response.data as
+                | { code?: unknown; msg?: unknown; data?: { title?: unknown }[] }
+                | null
+                | undefined
+            const code = body?.code
+            const message = typeof body?.msg === 'string' ? body.msg : ''
+            if (
+                response.status === 403 ||
+                response.status === 429 ||
+                code === '403' ||
+                code === 403 ||
+                code === '429' ||
+                message.includes('请求过于频繁') ||
+                message.includes('appkey')
+            ) {
+                throw new ChinaApiRateLimitError(site, message || `code=${String(code)}`)
+            }
+            if (!Array.isArray(body?.data)) {
+                throw new Error(`${site} 返回结构异常 | body=${JSON.stringify(body)?.slice(0, 300)}`)
+            }
+            let added = 0
+            for (const item of body.data) {
+                const title = typeof item?.title === 'string' ? item.title.trim() : ''
+                if (!title || titles.has(title)) continue
+                titles.set(title, titles.size)
+                added++
+            }
+            return added
+        }
+
+        for (let index = 0; index < primary.length; index++) {
+            if (index > 0) await backoff()
+            const site = primary[index]!
+            try {
+                const added = await collect(site)
+                this.bot.logger.debug(
+                    this.bot.isMobile,
+                    'SEARCH-CHINA-TRENDS',
+                    `Source ok | site=${site} | added=${added} | total=${titles.size}`
+                )
+            } catch (error) {
+                if (error instanceof ChinaApiRateLimitError) backoffMultiplier *= 1.5
+                this.bot.logger.warn(
+                    this.bot.isMobile,
+                    'SEARCH-CHINA-TRENDS',
+                    `Source failed | site=${site} | ${error instanceof Error ? error.message : String(error)}`
+                )
+            }
+        }
+
+        if (titles.size === 0) {
+            for (const site of fallback) {
+                await backoff()
+                try {
+                    const added = await collect(site)
+                    if (added > 0) {
+                        this.bot.logger.debug(
+                            this.bot.isMobile,
+                            'SEARCH-CHINA-TRENDS',
+                            `Fallback source ok | site=${site} | total=${titles.size}`
+                        )
+                        break
+                    }
+                } catch (error) {
+                    if (error instanceof ChinaApiRateLimitError) backoffMultiplier *= 1.5
+                    this.bot.logger.warn(
+                        this.bot.isMobile,
+                        'SEARCH-CHINA-TRENDS',
+                        `Fallback source failed | site=${site} | ${error instanceof Error ? error.message : String(error)}`
+                    )
+                }
+            }
+        }
+
+        if (!titles.size) {
+            this.bot.logger.warn(
+                this.bot.isMobile,
+                'SEARCH-CHINA-TRENDS',
+                `All ${allSources.length} sources failed; relying on other query engines`
+            )
+        }
+        return [...titles.entries()].map(([text, sourceRank]) => ({
+            text,
+            source: 'china',
+            sourceUrl: baseUrl,
+            kind: 'trend',
+            language,
+            country: 'CN',
+            sourceRank
+        }))
     }
 
     getLocalQueryList(language = 'en'): QueryTopic[] {

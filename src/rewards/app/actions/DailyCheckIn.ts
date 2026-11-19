@@ -10,15 +10,8 @@ import { isStreakCompleteToday, readStreak } from '../../shared/Streaks'
 export class DailyCheckIn extends BaseActivity {
     async run(promotion: Promotion): Promise<ActivityResult> {
         const offerId = appOfferId(promotion)
-        const streak = await readStreak(this.bot, 'bing-app', 'DAILY-CHECK-IN')
-        if (isStreakCompleteToday(streak)) {
-            this.bot.logger.info(
-                this.bot.isMobile,
-                'DAILY-CHECK-IN',
-                'Bing App Streak is already completed today; skipping Daily Check-In'
-            )
-            return activityResult('skipped', 'already-complete', offerId)
-        }
+        // 不再用连胜状态做前置跳过：国区账号的连胜字段曾长期显示“未完成/0”，
+        // 而签到推广本身没有 complete 标记，两者都不可靠。统一改为「提交一次 + 用 activity.p 确认」。
         if (!this.bot.accessTokens.mobile) return activityResult('unconfirmed', 'app-token-unavailable', offerId)
         const channel = 'SAIOS'
         const headers = {
@@ -58,13 +51,9 @@ export class DailyCheckIn extends BaseActivity {
             )
         }
         if (isAppPromotionComplete(before)) return activityResult('skipped', 'already-complete', offerId)
-        const lastUpdated = Date.parse(before.attributes.last_updated ?? '')
-        if (
-            Number.isFinite(lastUpdated) &&
-            this.bot.utils.formatDate(lastUpdated, this.bot.userData.timezone) ===
-                this.bot.utils.formatDate(Date.now(), this.bot.userData.timezone)
-        )
-            return activityResult('skipped', 'already-complete', offerId)
+        // 注意：不再用 attributes.last_updated === 今天 判断“已签到”。
+        // 生产日志里该字段等于服务器刷新时间（宿主机慢 5 分钟时它反而超前 6 分钟），
+        // 曾导致 V4 每天误跳过签到。完成状态只认 complete，其余情况提交一次（接口幂等）。
         let previousBalance: number | null = beforeBalance
         try {
             const submission = await this.bot.appPlatform.submitActivity(
@@ -81,12 +70,22 @@ export class DailyCheckIn extends BaseActivity {
             )
             previousBalance = submission.previousBalance
             const responseBalance = submission.data?.response?.balance
+            const awarded = submission.data?.response?.activity?.p ?? 0
+            const isDuplicate = submission.data?.response?.isDuplicate === true
             this.bot.logger.debug(
                 this.bot.isMobile,
                 'DAILY-CHECK-IN',
-                `Daily Check-In request sent; verifying completion | type=103 | channel=${channel} | status=${submission.status}` +
+                `Daily Check-In request sent | type=103 | channel=${channel} | status=${submission.status}` +
+                    ` | activity.p=${awarded} | isDuplicate=${isDuplicate}` +
                     ` | previousBalance=${previousBalance} | responseBalance=${Number.isFinite(responseBalance) ? responseBalance : 'unknown'}`
             )
+            // 接口直接给出本次活动得分：以此为准，不再依赖余额或状态回读
+            if (awarded > 0) {
+                return activityResult('confirmed', 'check-in-awarded', offerId, awarded)
+            }
+            if (isDuplicate) {
+                return activityResult('skipped', 'already-complete', offerId)
+            }
         } catch (error) {
             this.bot.signal.throwIfAborted()
             if (isTerminalHttpError(error)) throw error

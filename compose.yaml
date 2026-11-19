@@ -2,7 +2,7 @@ services:
     microsoft-rewards-script:
         build:
             context: .
-        image: microsoft-rewards-script:local
+        image: microsoft-rewards-script:${IMAGE_TAG:-china-v5}
         container_name: microsoft-rewards-script
         restart: unless-stopped
         stop_grace_period: 60s
@@ -15,7 +15,7 @@ services:
             - path: .env
         environment:
             # ── Scheduler ──────────────────────────────────────
-            TZ: 'America/Toronto'
+            TZ: 'Asia/Shanghai'
             NODE_ENV: 'production'
             # CRON_SCHEDULE is the *initial* default. It will run as default unless changed by the API
             # API schedule changes are saved to ./config/schedule.json, delete

@@ -24,7 +24,7 @@ export interface Config {
 
 export type RewardsMode = 'api' | 'browser'
 
-export type QueryEngine = 'google' | 'wikipedia' | 'wikirandom' | 'hackernews' | 'reddit' | 'local'
+export type QueryEngine = 'google' | 'wikipedia' | 'wikirandom' | 'hackernews' | 'reddit' | 'local' | 'china'
 
 export type RssFeedSelector = 'rss' | `rss.${string}`
 export type QueryEngineEntry = QueryEngine | RssFeedSelector
@@ -42,6 +42,12 @@ export interface ConfigSearchSettings {
     searchResultVisitTime: number | string
     searchDelay: ConfigDelay
     readDelay: ConfigDelay
+    chinaApi?: ChinaApiConfig
+}
+
+export interface ChinaApiConfig {
+    /** gmya.net 的 appkey；留空走免费档（有频率限制） */
+    appkey?: string
 }
 
 export interface ConfigDelay {
@@ -84,6 +90,8 @@ export interface ConfigWebhook {
     discord?: WebhookDiscordConfig
     ntfy?: WebhookNtfyConfig
     telegram?: WebhookTelegramConfig
+    pushplus?: WebhookPushPlusConfig
+    serverchan?: WebhookServerChanConfig
     webhookLogFilter: LogFilter
 }
 
@@ -114,4 +122,18 @@ export interface WebhookTelegramConfig {
     enabled?: boolean
     botToken: string
     chatId: string | number
+}
+
+export interface WebhookPushPlusConfig {
+    enabled?: boolean
+    token: string
+    title?: string
+    template?: 'txt' | 'html' | 'markdown'
+    channel?: string
+}
+
+export interface WebhookServerChanConfig {
+    enabled?: boolean
+    sendKey: string
+    title?: string
 }

@@ -18,7 +18,18 @@ const DashboardSchema = z.object({
 
 const ActivitySchema = z.object({
     code: z.literal(0),
-    response: z.object({ balance: z.number().finite().nonnegative().optional() }).nullish()
+    response: z
+        .object({
+            balance: z.number().finite().nonnegative().optional(),
+            activity: z
+                .object({
+                    p: z.number().finite().optional(),
+                    type: z.number().optional()
+                })
+                .optional(),
+            isDuplicate: z.boolean().optional()
+        })
+        .nullish()
 })
 
 export type AppActivityResponse = z.infer<typeof ActivitySchema>

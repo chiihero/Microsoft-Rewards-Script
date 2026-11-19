@@ -116,6 +116,10 @@ export class LoginStateDetector {
             return 'LOGGED_IN'
         }
 
+        // FIDO/Passkey 中间页经常没有任何可匹配的选择器，仅靠 URL 识别。
+        // 否则会一直 UNKNOWN，静默轮询 25 轮（每轮约 10s）后才超时。
+        if (/\/consumers\/fido\//i.test(url.pathname)) return 'PASSKEY_ERROR'
+
         // Page/state selectors are checked together; page-specific routing is resolved below by priority
         const stateChecks: Array<[string, LoginState]> = [
             [LOGIN_SELECTORS.errorAlert, 'ERROR_ALERT'],

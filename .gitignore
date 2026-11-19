@@ -14,3 +14,6 @@ note
 .env.*
 *.bak
 *.log
+/.workbuddy
+/.zcode/
+/scripts/tests

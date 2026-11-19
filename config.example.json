@@ -42,18 +42,24 @@
         "clickRandomResults": false,
         "runOnZeroPoints": false,
         "maxBonusSearches": 110,
-        "parallelSearching": true,
+        "parallelSearching": false,
         "clusterSearch": true,
         "useAccountLocale": true,
-        "queryEngines": ["google", "local", "wikipedia", "rss.googleNews"],
+        "queryEngines": [
+            "china",
+            "local"
+        ],
         "searchResultVisitTime": "10sec",
         "searchDelay": {
-            "min": "30sec",
-            "max": "1min"
+            "min": "6min",
+            "max": "12min"
         },
         "readDelay": {
-            "min": "30sec",
-            "max": "1min"
+            "min": "6min",
+            "max": "11min"
+        },
+        "chinaApi": {
+            "appkey": ""
         }
     },
     "experimental": {
@@ -65,8 +71,14 @@
     "consoleLogFilter": {
         "enabled": false,
         "mode": "whitelist",
-        "levels": ["error", "warn"],
-        "keywords": ["starting account", "Fraud_UserWarning_BotScore_UX"],
+        "levels": [
+            "error",
+            "warn"
+        ],
+        "keywords": [
+            "starting account",
+            "Fraud_UserWarning_BotScore_UX"
+        ],
         "regexPatterns": []
     },
     "proxy": {
@@ -89,15 +101,37 @@
             "topic": "",
             "token": "",
             "title": "Microsoft-Rewards-Script",
-            "tags": ["bot", "notify"],
+            "tags": [
+                "bot",
+                "notify"
+            ],
             "priority": 3
         },
         "webhookLogFilter": {
             "enabled": false,
             "mode": "whitelist",
-            "levels": ["error"],
-            "keywords": ["starting account", "select number", "collected", "Fraud_UserWarning_BotScore_UX"],
+            "levels": [
+                "error"
+            ],
+            "keywords": [
+                "starting account",
+                "select number",
+                "collected",
+                "Fraud_UserWarning_BotScore_UX"
+            ],
             "regexPatterns": []
+        },
+        "pushplus": {
+            "enabled": false,
+            "token": "",
+            "title": "Microsoft-Rewards-Script",
+            "template": "txt",
+            "channel": ""
+        },
+        "serverchan": {
+            "enabled": false,
+            "sendKey": "",
+            "title": "Microsoft-Rewards-Script"
         }
     }
 }

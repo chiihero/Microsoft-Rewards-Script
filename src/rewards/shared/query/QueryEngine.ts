@@ -24,7 +24,7 @@ export class QueryEngine {
         const locale = resolveQueryLocale(this.bot)
         const {
             shuffle = false,
-            sourceOrder = ['google', 'local', 'wikipedia', 'rss.googleNews'],
+            sourceOrder = ['china', 'local'],
             langCode = locale.language,
             geoLocale = locale.country
         } = options
@@ -36,6 +36,7 @@ export class QueryEngine {
             `Fetching main topics | localeMode=${locale.mode} | language=${language} | country=${country} | engines=${sourceOrder.join(',')}`
         )
         const sourceHandlers: Record<QueryEngineName, () => Promise<QueryTopic[]> | QueryTopic[]> = {
+            china: () => this.sources.getChinaTrends(language),
             google: () => this.sources.getGoogleTrends(country, language),
             wikipedia: () => this.sources.getWikipediaTrending(language),
             wikirandom: () => this.sources.getWikipediaRandom(language),

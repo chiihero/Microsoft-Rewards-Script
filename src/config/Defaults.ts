@@ -35,13 +35,16 @@ export const defaultConfig: Config = {
         runOnZeroPoints: false,
         maxBonusSearches: 110,
         maxSearchOnBingAttempts: 3,
-        parallelSearching: true,
+        parallelSearching: false,
         clusterSearch: true,
         useAccountLocale: true,
-        queryEngines: ['google', 'local', 'wikipedia', 'rss.googleNews'],
+        // v5-china：默认国内直连词源（gmya.net 热搜 + 本地中文词库），无需代理
+        queryEngines: ['china', 'local'],
         searchResultVisitTime: '10sec',
-        searchDelay: { min: '30sec', max: '1min' },
-        readDelay: { min: '30sec', max: '1min' }
+        // 国内防风控节奏：沿用 V4-china 调优值（官方上游更激进）
+        searchDelay: { min: '6min', max: '12min' },
+        readDelay: { min: '6min', max: '11min' },
+        chinaApi: { appkey: '' }
     },
     experimental: { blockMedia: false, edgeBrowsing: false, browserSearchApiReport: false },
     debugLogs: false,
@@ -65,6 +68,8 @@ export const defaultConfig: Config = {
             tags: ['bot', 'notify'],
             priority: 3
         },
+        pushplus: { enabled: false, token: '', title: 'Microsoft-Rewards-Script', template: 'txt', channel: '' },
+        serverchan: { enabled: false, sendKey: '', title: 'Microsoft-Rewards-Script' },
         webhookLogFilter: {
             enabled: false,
             mode: 'whitelist',

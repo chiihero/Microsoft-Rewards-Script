@@ -29,6 +29,8 @@ COPY --from=builder /usr/src/microsoft-rewards-script/package*.json ./
 COPY --from=builder /usr/src/microsoft-rewards-script/node_modules ./node_modules
 
 # Install the lockfile's matching Chromium, headless shell and system libraries.
+# chromium 二进制走 npmmirror 国内镜像（cdn.playwright.dev 国内直连极慢）
+ENV PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright
 RUN ./node_modules/.bin/patchright install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
