@@ -11,6 +11,7 @@ import { BrowserRewardNavigator } from '../actions/BrowserRewardNavigator'
 import { SearchQueryQueue } from '../../shared/query/SearchQueryQueue'
 import { formatSearchQuery } from '../../shared/query/QueryContext'
 import { BaseActivity } from '../../shared/activities/BaseActivity'
+import { getSearchTargetRatio } from '../../../util/Humanize'
 import { BonusTracker } from '../../shared/search/BonusTracker'
 import { SearchProgress } from '../../shared/search/SearchProgress'
 import { BingSearchPage } from './BingSearchPage'
@@ -398,6 +399,8 @@ class PointsTracker implements SearchTracker {
     pointsGained: number | null = 0
     private baseline?: MissingSearchPoints
     private measuredTotal = 0
+    /** humanize.searchTargetRatio：按比例收工，避免每天都把额度打满 */
+    private targetRemaining = 0
     zeroPointRun = false
     private readonly runOnZeroPoints: boolean
     private readonly searchProgress: SearchProgress
@@ -419,6 +422,17 @@ class PointsTracker implements SearchTracker {
             this.context,
             `Search points remaining | edge=${this.missing.edgePoints} | desktop=${this.missing.desktopPoints} | mobile=${this.missing.mobilePoints}`
         )
+
+        // 拟人化：按比例完成，必要时保留一部分额度不打满
+        const ratio = getSearchTargetRatio(this.bot.config)
+        this.targetRemaining = Math.max(0, Math.ceil(this.missing.totalPoints * (1 - ratio)))
+        if (this.targetRemaining > 0) {
+            this.bot.logger.info(
+                this.isMobile,
+                this.context,
+                `Search target ratio active | ratio=${ratio.toFixed(2)} | stopAtRemaining=${this.targetRemaining}`
+            )
+        }
 
         this.zeroPointRun = this.missing.totalPoints <= 0 && this.runOnZeroPoints
         if (this.missing.totalPoints <= 0) {
@@ -461,7 +475,9 @@ class PointsTracker implements SearchTracker {
     }
 
     done(): boolean {
-        return !this.zeroPointRun && this.quotaComplete()
+        if (this.zeroPointRun) return false
+        if (this.missing.available === false) return false
+        return this.missing.totalPoints <= this.targetRemaining
     }
 
     quotaComplete(): boolean {

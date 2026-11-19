@@ -27,7 +27,8 @@
         "manual-login": "node ./scripts/main/manualLogin.js",
         "open-session": "node ./scripts/main/browserSession.js",
         "check:api": "tsc -p tsconfig.control-api.json",
-        "check": "npm run build && npm run check:api && npm run lint && npm run format:check"
+        "check": "npm run build && npm run check:api && npm run lint && npm run format:check",
+        "test:humanize": "node --test scripts/test/humanize.test.cjs"
     },
     "keywords": [
         "Bing Rewards",
@@ -47,6 +48,7 @@
         "globals": "^17.13.0",
         "prettier": "^3.9.10",
         "rimraf": "^6.1.3",
+        "ts-node": "^10.9.2",
         "typescript": "^6.0.3",
         "typescript-eslint": "^8.72.1"
     },
@@ -62,7 +64,6 @@
         "p-queue": "^9.3.5",
         "patchright": "^1.64.2",
         "semver": "^7.8.5",
-        "ts-node": "^10.9.2",
         "zod": "^4.6.7"
     },
     "overrides": {

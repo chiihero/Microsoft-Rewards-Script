@@ -10,6 +10,7 @@ import type { IpcLog } from '../logging/Logger'
 import { loadAccounts } from '../config/Load'
 import { loadResolvedRegion } from '../session/SessionStore'
 import { resolveAccountLocale } from '../util/Locale'
+import { waitForQuietHours } from '../util/Humanize'
 import HttpClient from '../network/HttpClient'
 import { sendNotifications } from '../logging/Notifications'
 import { flushRunResources } from './ProcessLifecycle'
@@ -32,6 +33,7 @@ export class RunCoordinator {
     }
 
     async run(): Promise<void> {
+        await waitForQuietHours(this.bot.config, this.bot.logger, this.bot.signal)
         const totalAccounts = this.accounts.length
         const runStartTime = Date.now()
 

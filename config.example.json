@@ -133,5 +133,25 @@
             "sendKey": "",
             "title": "Microsoft-Rewards-Script"
         }
+    },
+    "humanize": {
+        "enabled": false,
+        "quietHours": [
+            {
+                "days": [
+                    "monday",
+                    "tuesday",
+                    "wednesday",
+                    "thursday",
+                    "friday"
+                ],
+                "start": "12:00",
+                "end": "14:30"
+            }
+        ],
+        "searchTargetRatio": {
+            "min": 0.85,
+            "max": 1
+        }
     }
 }

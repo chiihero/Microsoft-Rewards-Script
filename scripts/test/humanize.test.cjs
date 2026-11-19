@@ -1,0 +1,79 @@
+const assert = require('node:assert/strict')
+const test = require('node:test')
+require('../../node_modules/ts-node/register/transpile-only.js')
+
+const { quietWaitMs, getSearchTargetRatio } = require('../../src/util/Humanize.ts')
+const { validateConfig } = require('../../src/config/Validator.ts')
+
+function humanizeConfig(overrides = {}) {
+    return {
+        humanize: {
+            enabled: true,
+            quietHours: [{ days: ['monday'], start: '12:00', end: '14:30' }],
+            searchTargetRatio: { min: 0.5, max: 0.5 },
+            ...overrides
+        }
+    }
+}
+
+test('quiet hours return the remaining wait time inside the window', () => {
+    const monday13 = new Date(2026, 10, 16, 13, 0, 0) // 2026-11-16 is a Monday
+    assert.equal(monday13.getDay(), 1)
+    const wait = quietWaitMs(humanizeConfig(), monday13)
+    assert.ok(wait > 89 * 60_000 && wait <= 90 * 60_000, `unexpected wait ${wait}`)
+})
+
+test('quiet hours do not apply outside the window or on other days', () => {
+    assert.equal(quietWaitMs(humanizeConfig(), new Date(2026, 10, 16, 15, 0, 0)), 0)
+    assert.equal(quietWaitMs(humanizeConfig(), new Date(2026, 10, 17, 13, 0, 0)), 0)
+})
+
+test('quiet hours are ignored when humanize is disabled', () => {
+    const config = humanizeConfig()
+    config.humanize.enabled = false
+    assert.equal(quietWaitMs(config, new Date(2026, 10, 16, 13, 0, 0)), 0)
+})
+
+test('oversized quiet window spanning midnight is handled', () => {
+    const config = humanizeConfig({
+        quietHours: [{ days: ['monday'], start: '23:00', end: '01:00' }]
+    })
+    const wait = quietWaitMs(config, new Date(2026, 10, 16, 23, 30, 0))
+    assert.ok(wait > 89 * 60_000 && wait <= 90 * 60_000, `unexpected wait ${wait}`)
+})
+
+test('search target ratio falls back to 1 when disabled and clamps to the range', () => {
+    const disabled = humanizeConfig()
+    disabled.humanize.enabled = false
+    assert.equal(getSearchTargetRatio(disabled), 1)
+    assert.equal(getSearchTargetRatio(humanizeConfig()), 0.5)
+    assert.equal(getSearchTargetRatio({}), 1)
+})
+
+test('config example passes validation with the china additions', () => {
+    const config = structuredClone(require('../../config.example.json'))
+    const parsed = validateConfig(config)
+    assert.deepEqual(parsed.searchSettings.queryEngines.slice(0, 2), ['china', 'local'])
+    assert.equal(parsed.searchSettings.chinaApi.appkey, '')
+    assert.equal(parsed.webhook.pushplus.enabled, false)
+    assert.equal(parsed.webhook.serverchan.enabled, false)
+    assert.equal(parsed.humanize.enabled, false)
+})
+
+test('legacy config without the new sections is filled from defaults', () => {
+    const config = structuredClone(require('../../config.example.json'))
+    delete config.humanize
+    delete config.searchSettings.chinaApi
+    delete config.webhook.pushplus
+    delete config.webhook.serverchan
+    const parsed = validateConfig(config)
+    assert.equal(parsed.searchSettings.chinaApi.appkey, '')
+    assert.equal(parsed.humanize.searchTargetRatio.min, 0.85)
+})
+
+test('unknown query engine falls back to the china defaults', () => {
+    const config = structuredClone(require('../../config.example.json'))
+    config.searchSettings.queryEngines = ['china', 'not-a-source']
+    const parsed = validateConfig(config)
+    assert.deepEqual(parsed.searchSettings.queryEngines, ['china', 'local'])
+})

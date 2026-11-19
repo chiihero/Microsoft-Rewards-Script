@@ -20,6 +20,24 @@ export interface Config {
     proxy: ConfigProxy
     consoleLogFilter: LogFilter
     webhook: ConfigWebhook
+    humanize?: HumanizeConfig
+}
+
+export interface HumanizeConfig {
+    enabled: boolean
+    quietHours: QuietHoursRule[]
+    searchTargetRatio: ConfigRatio
+}
+
+export interface QuietHoursRule {
+    days: string[]
+    start: string
+    end: string
+}
+
+export interface ConfigRatio {
+    min: number
+    max: number
 }
 
 export type RewardsMode = 'api' | 'browser'

@@ -56,6 +56,11 @@ export const defaultConfig: Config = {
         regexPatterns: []
     },
     proxy: { queryEngine: true, ignoreCertificateErrors: false },
+    humanize: {
+        enabled: false,
+        quietHours: [{ days: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], start: '12:00', end: '14:30' }],
+        searchTargetRatio: { min: 0.85, max: 1 }
+    },
     webhook: {
         discord: { enabled: false, url: '' },
         telegram: { enabled: false, botToken: '', chatId: '' },

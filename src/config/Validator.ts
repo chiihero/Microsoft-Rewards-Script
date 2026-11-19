@@ -135,6 +135,29 @@ const WebhookSchema = z.strictObject({
     webhookLogFilter: LogFilterSchema
 })
 
+const QuietHoursSchema = z.strictObject({
+    days: z.array(z.string()).min(1),
+    start: z.string().regex(/^\d{1,2}:\d{2}$/, 'Expected HH:MM'),
+    end: z.string().regex(/^\d{1,2}:\d{2}$/, 'Expected HH:MM')
+})
+
+const RatioRangeSchema = z
+    .strictObject({
+        min: z.number().min(0).max(1),
+        max: z.number().min(0).max(1)
+    })
+    .superRefine((range, ctx) => {
+        if (range.max < range.min) ctx.addIssue({ code: 'custom', message: 'max must be >= min' })
+    })
+
+const HumanizeSchema = z
+    .strictObject({
+        enabled: z.boolean(),
+        quietHours: z.array(QuietHoursSchema),
+        searchTargetRatio: RatioRangeSchema
+    })
+    .optional()
+
 const ConfigSchema = z.strictObject({
     sessionPath: z.string(),
     headless: z.boolean(),
@@ -210,7 +233,8 @@ const ConfigSchema = z.strictObject({
         ignoreCertificateErrors: z.boolean().default(defaultConfig.proxy.ignoreCertificateErrors)
     }),
     consoleLogFilter: LogFilterSchema,
-    webhook: WebhookSchema
+    webhook: WebhookSchema,
+    humanize: HumanizeSchema
 })
 
 const AccountProxySchema = z
