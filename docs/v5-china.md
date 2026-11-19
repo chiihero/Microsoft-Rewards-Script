@@ -18,7 +18,7 @@
 | 登录 | `/consumers/fido` 按 URL 兜底识别，限定登录域且无输入框 | `browser/auth/LoginStateDetector.ts` |
 | 拟人化 | 静默时段挂起、搜索目标比例 | `src/util/Humanize.ts`、`RunCoordinator.ts`、`BrowserSearch.ts` |
 | 部署 | Chromium 走 npmmirror、TZ Asia/Shanghai、`IMAGE_TAG` | `Dockerfile`、`compose.yaml` |
-| 测试 | 8 个用例（静默时段、目标比例、配置校验） | `scripts/test/humanize.test.cjs` |
+| 测试 | 11 个用例（静默时段含跨午夜、目标比例、配置校验） | `scripts/test/humanize.test.cjs` |
 
 ## 未完成
 
@@ -26,7 +26,7 @@
 - **ClawBot 推送**：按需求跳过。
 - **面板 / control-api 国内适配**：未做。
 - **ZHCN 每日任务解析**：代码上未发现硬编码英文 offer 名，需真实运行验证。
-- **回归测试**：仅覆盖新增工具，未覆盖签到/搜索主链路。
+- **回归测试**：11 个用例仅覆盖新增工具（静默时段、目标比例、配置校验），未覆盖签到/搜索主链路。
 
 ## 测试步骤
 
