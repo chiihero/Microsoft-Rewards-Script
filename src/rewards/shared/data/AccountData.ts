@@ -94,7 +94,8 @@ export class AccountData implements AccountDataSource {
                     this.bot.browser.userAgentManager.getRequestHeaders(this.bot.isMobile)
                 ),
                 responseType: 'json',
-                retries: 0,
+                // 国内网络偶发 TLS 握手/连接中断，单次失败不应触发整条 transport 失败（对齐上游 PR #68）
+                retries: 2,
                 deadline
             })
             response = { ...httpResponse, via }

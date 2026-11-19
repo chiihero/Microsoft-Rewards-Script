@@ -2,6 +2,8 @@ services:
     microsoft-rewards-script:
         build:
             context: .
+            args:
+                BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
         image: microsoft-rewards-script:${IMAGE_TAG:-china-v5}
         container_name: microsoft-rewards-script
         restart: unless-stopped

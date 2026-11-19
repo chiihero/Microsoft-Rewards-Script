@@ -38,7 +38,8 @@ export class FlyoutActivityReport {
             method: 'GET',
             headers: mergeRequestHeaders({ ...locale, Referer: `${URLs.bing.origin}/` }, identity),
             responseType: 'text',
-            retries: 0
+            // 只读页面允许重试；下面的上报 POST 保持 0，避免重复上报（对齐上游 PR #68）
+            retries: 2
         })
         if (page.status < 200 || page.status >= 300 || typeof page.data !== 'string')
             throw new Error(`Flyout page returned status ${page.status}`)

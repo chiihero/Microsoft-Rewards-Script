@@ -1,12 +1,15 @@
 FROM node:24-bookworm-slim AS builder
 
+# .dockerignore 排除了 .git，构建戳只能靠 build-arg 传入
+ARG BUILD_COMMIT=unknown
+
 WORKDIR /usr/src/microsoft-rewards-script
 ENV PLAYWRIGHT_BROWSERS_PATH=0
 
 COPY package.json package-lock.json tsconfig.json ./
 RUN npm ci --include=dev --ignore-scripts
 COPY . .
-RUN npm run build
+RUN BUILD_COMMIT=${BUILD_COMMIT} npm run build
 RUN rm -rf node_modules \
     && npm ci --omit=dev --ignore-scripts \
     && npm cache clean --force

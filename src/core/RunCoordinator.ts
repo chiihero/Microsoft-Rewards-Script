@@ -10,6 +10,7 @@ import type { IpcLog } from '../logging/Logger'
 import { loadAccounts } from '../config/Load'
 import { loadResolvedRegion } from '../session/SessionStore'
 import { resolveAccountLocale } from '../util/Locale'
+import { formatBuildTime, formatBuildVersion } from '../util/BuildInfo'
 import { waitForQuietHours } from '../util/Humanize'
 import HttpClient from '../network/HttpClient'
 import { sendNotifications } from '../logging/Notifications'
@@ -40,12 +41,15 @@ export class RunCoordinator {
         const totalAccounts = this.accounts.length
         const runStartTime = Date.now()
 
-        if (cluster.isPrimary)
+        if (cluster.isPrimary) {
+            const builtAt = formatBuildTime()
             this.bot.logger.info(
                 'main',
                 'RUN-START',
-                `Starting Microsoft Rewards Script | v${pkg.version} | Accounts: ${totalAccounts} | Clusters: ${this.bot.config.clusters}`
+                `Starting Microsoft Rewards Script | v${formatBuildVersion(pkg.version)}${builtAt ? ` | Built: ${builtAt}` : ''}` +
+                    ` | Accounts: ${totalAccounts} | Clusters: ${this.bot.config.clusters}`
             )
+        }
 
         if (this.bot.config.clusters > 1) {
             if (cluster.isPrimary) {
