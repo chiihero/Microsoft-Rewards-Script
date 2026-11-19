@@ -23,8 +23,9 @@ const ActivitySchema = z.object({
             balance: z.number().finite().nonnegative().optional(),
             activity: z
                 .object({
-                    p: z.number().finite().optional(),
-                    type: z.number().optional()
+                    // 接口可能把分值回成字符串，统一 coerce
+                    p: z.coerce.number().finite().optional(),
+                    type: z.coerce.number().optional()
                 })
                 .optional(),
             isDuplicate: z.boolean().optional()

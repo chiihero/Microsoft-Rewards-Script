@@ -116,10 +116,6 @@ export class LoginStateDetector {
             return 'LOGGED_IN'
         }
 
-        // FIDO/Passkey 中间页经常没有任何可匹配的选择器，仅靠 URL 识别。
-        // 否则会一直 UNKNOWN，静默轮询 25 轮（每轮约 10s）后才超时。
-        if (/\/consumers\/fido\//i.test(url.pathname)) return 'PASSKEY_ERROR'
-
         // Page/state selectors are checked together; page-specific routing is resolved below by priority
         const stateChecks: Array<[string, LoginState]> = [
             [LOGIN_SELECTORS.errorAlert, 'ERROR_ALERT'],
@@ -149,6 +145,17 @@ export class LoginStateDetector {
         const footerActionText = controls.footerText
 
         if (page.url() !== url.href) return 'PAGE_TRANSITION'
+
+        // FIDO/Passkey 中间页通常没有可匹配的选择器，按 URL 兜底识别，避免 25 轮 UNKNOWN 空转。
+        // 仅限登录域、且页面上没有邮箱/密码输入框时才生效，避免误伤正常登录页。
+        if (
+            (hostname === 'login.live.com' || hostname === 'login.microsoft.com') &&
+            !controls.visible.emailEntry &&
+            !passwordEntry &&
+            /\/consumers\/fido\//i.test(url.pathname)
+        ) {
+            return 'PASSKEY_ERROR'
+        }
 
         // Get a sign-in request - distinguish a generic methods footer from a direct email/phone fallback
         if (

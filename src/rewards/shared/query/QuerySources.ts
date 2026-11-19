@@ -445,15 +445,8 @@ export class QuerySources {
                 | undefined
             const code = body?.code
             const message = typeof body?.msg === 'string' ? body.msg : ''
-            if (
-                response.status === 403 ||
-                response.status === 429 ||
-                code === '403' ||
-                code === 403 ||
-                code === '429' ||
-                message.includes('请求过于频繁') ||
-                message.includes('appkey')
-            ) {
+            // HTTP 非 2xx 已在 request() 内抛错，这里只处理 200 + 业务 code 的限流
+            if (code === '403' || code === 403 || code === '429' || message.includes('请求过于频繁')) {
                 throw new ChinaApiRateLimitError(site, message || `code=${String(code)}`)
             }
             if (!Array.isArray(body?.data)) {
@@ -525,7 +518,8 @@ export class QuerySources {
             source: 'china',
             sourceUrl: baseUrl,
             kind: 'trend',
-            language,
+            // 内容恒为中文，语言标签固定 zh，避免非国区账号把它当母语内容参与排序
+            language: 'zh',
             country: 'CN',
             sourceRank
         }))

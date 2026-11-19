@@ -79,12 +79,13 @@ export class DailyCheckIn extends BaseActivity {
                     ` | activity.p=${awarded} | isDuplicate=${isDuplicate}` +
                     ` | previousBalance=${previousBalance} | responseBalance=${Number.isFinite(responseBalance) ? responseBalance : 'unknown'}`
             )
+            // 重复标记优先：重复提交不产生新增积分，不能被 activity.p 误算
+            if (isDuplicate) {
+                return activityResult('skipped', 'already-complete', offerId)
+            }
             // 接口直接给出本次活动得分：以此为准，不再依赖余额或状态回读
             if (awarded > 0) {
                 return activityResult('confirmed', 'check-in-awarded', offerId, awarded)
-            }
-            if (isDuplicate) {
-                return activityResult('skipped', 'already-complete', offerId)
             }
         } catch (error) {
             this.bot.signal.throwIfAborted()
