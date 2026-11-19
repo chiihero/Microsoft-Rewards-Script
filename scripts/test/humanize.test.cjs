@@ -103,3 +103,51 @@ test('unknown query engine falls back to the china defaults', () => {
     const parsed = validateConfig(config)
     assert.deepEqual(parsed.searchSettings.queryEngines, ['china', 'local'])
 })
+
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+const { shouldSkipAccountToday, markAccountCompleted } = require('../../src/util/Humanize.ts')
+
+function withStateFile(fn) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'humanize-'))
+    process.env.HUMANIZE_STATE_FILE = path.join(dir, 'state.json')
+    try {
+        return fn()
+    } finally {
+        delete process.env.HUMANIZE_STATE_FILE
+        fs.rmSync(dir, { recursive: true, force: true })
+    }
+}
+
+test('same-day dedupe is disabled unless explicitly enabled', () => {
+    withStateFile(() => {
+        const now = new Date(2026, 10, 20, 8, 0, 0)
+        markAccountCompleted('a@b.com', now)
+        assert.equal(shouldSkipAccountToday(humanizeConfig(), 'a@b.com', now), false)
+    })
+})
+
+test('a completed account is skipped only on the same local day', () => {
+    withStateFile(() => {
+        const config = humanizeConfig({ skipWhenCompletedToday: true })
+        const today = new Date(2026, 10, 20, 8, 0, 0)
+        assert.equal(shouldSkipAccountToday(config, 'A@B.com', today), false)
+        markAccountCompleted('a@b.com', today)
+        assert.equal(shouldSkipAccountToday(config, 'a@b.com', today), true)
+        assert.equal(shouldSkipAccountToday(config, 'other@b.com', today), false)
+        assert.equal(shouldSkipAccountToday(config, 'a@b.com', new Date(2026, 10, 21, 8, 0, 0)), false)
+    })
+})
+
+test('a corrupt state file is treated as empty instead of throwing', () => {
+    withStateFile(() => {
+        const config = humanizeConfig({ skipWhenCompletedToday: true })
+        const file = process.env.HUMANIZE_STATE_FILE
+        fs.mkdirSync(path.dirname(file), { recursive: true })
+        fs.writeFileSync(file, '{not-json')
+        assert.equal(shouldSkipAccountToday(config, 'a@b.com', new Date(2026, 10, 20, 8, 0, 0)), false)
+        markAccountCompleted('a@b.com', new Date(2026, 10, 20, 8, 0, 0))
+        assert.equal(shouldSkipAccountToday(config, 'a@b.com', new Date(2026, 10, 20, 8, 0, 0)), true)
+    })
+})

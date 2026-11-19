@@ -28,7 +28,9 @@
         "open-session": "node ./scripts/main/browserSession.js",
         "check:api": "tsc -p tsconfig.control-api.json",
         "check": "npm run build && npm run check:api && npm run lint && npm run format:check",
-        "test:humanize": "node --test scripts/test/humanize.test.cjs"
+        "test:humanize": "node --test scripts/test/humanize.test.cjs",
+        "test": "node --test scripts/test/humanize.test.cjs scripts/test/i18n.test.cjs",
+        "test:log": "node --test scripts/test/i18n.test.cjs"
     },
     "keywords": [
         "Bing Rewards",

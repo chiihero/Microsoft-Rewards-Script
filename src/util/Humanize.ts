@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import type { Config } from '../config/Config'
 import type { Platform } from '../logging/Logger'
 
@@ -96,5 +98,55 @@ export function getSearchTargetRatio(config: HumanizeSource): number {
     const min = Math.min(Math.max(Number(range.min) || 0, 0), 1)
     const max = Math.min(Math.max(Number(range.max) || 0, min), 1)
     return min + Math.random() * (max - min)
+}
+
+// ---------- 当天去重（skipWhenCompletedToday） ----------
+
+/** 记录「某账户今天已成功跑完」的状态文件，可用 HUMANIZE_STATE_FILE 覆盖（便于测试） */
+function stateFile(): string {
+    return process.env.HUMANIZE_STATE_FILE || path.join('logs', 'humanize-state.json')
+}
+
+function localDateKey(now: Date): string {
+    const month = String(now.getMonth() + 1).padStart(2, '0')
+    const day = String(now.getDate()).padStart(2, '0')
+    return `${now.getFullYear()}-${month}-${day}`
+}
+
+function readState(): Record<string, string> {
+    try {
+        const raw = JSON.parse(fs.readFileSync(stateFile(), 'utf8')) as unknown
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+        const state: Record<string, string> = {}
+        for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+            if (typeof value === 'string') state[key] = value
+        }
+        return state
+    } catch {
+        return {}
+    }
+}
+
+/** 该账户今天是否已经成功跑过；配置关闭时永远返回 false */
+export function shouldSkipAccountToday(config: HumanizeSource, email: string, now = new Date()): boolean {
+    if (!enabled(config) || !humanizeConfig(config)?.skipWhenCompletedToday) return false
+    const key = String(email).trim().toLowerCase()
+    if (!key) return false
+    return readState()[key] === localDateKey(now)
+}
+
+/** 账户跑完后记录日期；写失败不影响主流程 */
+export function markAccountCompleted(email: string, now = new Date()): void {
+    const key = String(email).trim().toLowerCase()
+    if (!key) return
+    try {
+        const file = stateFile()
+        const state = readState()
+        state[key] = localDateKey(now)
+        fs.mkdirSync(path.dirname(file), { recursive: true })
+        fs.writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`)
+    } catch {
+        // 状态文件写入失败不影响主流程
+    }
 }
 

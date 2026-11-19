@@ -162,7 +162,8 @@ const HumanizeSchema = z
     .strictObject({
         enabled: z.boolean(),
         quietHours: z.array(QuietHoursSchema),
-        searchTargetRatio: RatioRangeSchema
+        searchTargetRatio: RatioRangeSchema,
+        skipWhenCompletedToday: z.boolean().default(false)
     })
     .optional()
 
@@ -236,6 +237,7 @@ const ConfigSchema = z.strictObject({
         })
         .default(defaultConfig.experimental),
     debugLogs: z.boolean(),
+    logLanguage: z.enum(['en', 'zh']),
     proxy: z.strictObject({
         queryEngine: z.boolean(),
         ignoreCertificateErrors: z.boolean().default(defaultConfig.proxy.ignoreCertificateErrors)

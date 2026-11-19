@@ -1,3 +1,5 @@
+import type { LogLanguage } from '../logging/I18n'
+
 export interface Config {
     sessionPath: string
     headless: boolean
@@ -17,6 +19,7 @@ export interface Config {
     searchSettings: ConfigSearchSettings
     experimental: ConfigExperimental
     debugLogs: boolean
+    logLanguage: LogLanguage
     proxy: ConfigProxy
     consoleLogFilter: LogFilter
     webhook: ConfigWebhook
@@ -27,6 +30,8 @@ export interface HumanizeConfig {
     enabled: boolean
     quietHours: QuietHoursRule[]
     searchTargetRatio: ConfigRatio
+    /** 当天已成功跑过就跳过该账户（按邮箱记日期，默认关闭） */
+    skipWhenCompletedToday?: boolean
 }
 
 export interface QuietHoursRule {

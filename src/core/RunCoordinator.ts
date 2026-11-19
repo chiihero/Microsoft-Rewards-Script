@@ -11,7 +11,7 @@ import { loadAccounts } from '../config/Load'
 import { loadResolvedRegion } from '../session/SessionStore'
 import { resolveAccountLocale } from '../util/Locale'
 import { formatBuildTime, formatBuildVersion } from '../util/BuildInfo'
-import { waitForQuietHours } from '../util/Humanize'
+import { markAccountCompleted, shouldSkipAccountToday, waitForQuietHours } from '../util/Humanize'
 import HttpClient from '../network/HttpClient'
 import { sendNotifications } from '../logging/Notifications'
 import { flushRunResources } from './ProcessLifecycle'
@@ -235,6 +235,28 @@ export class RunCoordinator {
             this.bot.userData.timezoneOffset = ''
             this.bot.accountState.reset()
 
+            // 拟人化：当天已成功跑过就跳过，避免同日重复运行（默认关闭）
+            if (shouldSkipAccountToday(this.bot.config, accountEmail)) {
+                this.bot.logger.info(
+                    'main',
+                    'ACCOUNT-SKIP',
+                    `Skipping account: ${accountEmail} | reason=humanize.skipWhenCompletedToday | status=skipped`
+                )
+                const skipped: AccountStats = {
+                    email: accountEmail,
+                    initialPoints: 0,
+                    finalPoints: 0,
+                    collectedPoints: 0,
+                    pointsKnown: false,
+                    duration: 0,
+                    success: true,
+                    status: 'skipped'
+                }
+                accountStats.push(skipped)
+                logAccountResult(this.bot, skipped)
+                continue
+            }
+
             try {
                 const cachedRegion =
                     account.geoLocale === 'auto'
@@ -333,6 +355,7 @@ export class RunCoordinator {
                         }
                         accountStats.push(stats)
                         logAccountResult(this.bot, stats)
+                        if (stats.status === 'completed') markAccountCompleted(accountEmail)
                     }
                 } else {
                     const initialPoints = this.bot.accountState.initialBalance ?? 0

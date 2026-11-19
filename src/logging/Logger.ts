@@ -8,6 +8,7 @@ import { sanitizeLogMessage } from './LogMessage'
 import { resolveLogColor, type LogColor } from './LogStyle'
 import { formatLogLine, writeConsoleLog } from '../../scripts/lib/logging.cjs'
 import { eventLogLevel } from './LogLevel'
+import { translateLogText } from './I18n'
 
 type LogContext = Pick<
     BotContext,
@@ -89,14 +90,24 @@ export class Logger {
 
         const now = new Date().toISOString()
         const formatted = formatMessage(message, debugEnabled)
+        // 过滤仍按英文原文匹配，避免翻译后既有 keywords 失效；输出与推送用译文
+        const filterLine = formatLogLine({
+            ts: now,
+            user: this.bot.currentAccountEmail || this.bot.userData.userName || 'MAIN',
+            level,
+            platform: platformText(isMobile),
+            title,
+            message: formatted
+        })
         const userName = this.bot.currentAccountEmail || this.bot.userData.userName || 'MAIN'
+        const displayMessage = translateLogText(formatted, config.logLanguage)
         const cleanMsg = formatLogLine({
             ts: now,
             user: userName,
             level,
             platform: platformText(isMobile),
             title,
-            message: formatted
+            message: displayMessage
         })
 
         if (level === 'error' && config.errorDiagnostics) {
@@ -107,8 +118,8 @@ export class Logger {
         }
 
         const consoleAllowed =
-            (level !== 'debug' || debugEnabled) && this.passesFilter(config.consoleLogFilter, level, cleanMsg)
-        const webhookAllowed = this.passesFilter(config.webhook.webhookLogFilter, level, cleanMsg)
+            (level !== 'debug' || debugEnabled) && this.passesFilter(config.consoleLogFilter, level, filterLine)
+        const webhookAllowed = this.passesFilter(config.webhook.webhookLogFilter, level, filterLine)
         const logColor = resolveLogColor(level, data, color)
 
         const machineChannel = emitControlEvent({
@@ -117,7 +128,7 @@ export class Logger {
             platform: platformText(isMobile),
             level,
             title,
-            message: formatted,
+            message: displayMessage,
             consoleAllowed,
             color: logColor,
             data

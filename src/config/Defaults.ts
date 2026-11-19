@@ -48,6 +48,8 @@ export const defaultConfig: Config = {
     },
     experimental: { blockMedia: false, edgeBrowsing: false, browserSearchApiReport: false },
     debugLogs: false,
+    // v5-china：日志默认中文（技术字段与数值保持原样）
+    logLanguage: 'zh',
     consoleLogFilter: {
         enabled: false,
         mode: 'whitelist',
@@ -59,7 +61,8 @@ export const defaultConfig: Config = {
     humanize: {
         enabled: false,
         quietHours: [{ days: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], start: '12:00', end: '14:30' }],
-        searchTargetRatio: { min: 0.85, max: 1 }
+        searchTargetRatio: { min: 0.85, max: 1 },
+        skipWhenCompletedToday: false
     },
     webhook: {
         discord: { enabled: false, url: '' },

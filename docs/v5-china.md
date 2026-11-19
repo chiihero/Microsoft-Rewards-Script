@@ -16,17 +16,17 @@
 | 环境变量 | `CONFIG_PUSHPLUS_*`、`CONFIG_SERVERCHAN_*`、`CONFIG_CHINA_API_APPKEY` | `config/ConfigEnvOverrides.ts` |
 | 签到 | 去掉 `last_updated` 与连胜前置跳过；改用 `activity.p`/`isDuplicate` | `rewards/app/actions/DailyCheckIn.ts` |
 | 登录 | `/consumers/fido` 按 URL 兜底识别，限定登录域且无输入框 | `browser/auth/LoginStateDetector.ts` |
-| 拟人化 | 静默时段挂起、搜索目标比例 | `src/util/Humanize.ts`、`RunCoordinator.ts`、`BrowserSearch.ts` |
+| 拟人化 | 静默时段挂起、搜索目标比例、当天已跑过可跳过（`skipWhenCompletedToday`） | `src/util/Humanize.ts`、`RunCoordinator.ts`、`BrowserSearch.ts` |
+| 中文日志 | 出口层短语翻译：句式 + `key=value` 键名 + 状态值；`logLanguage` 可切回英文 | `src/logging/I18n.ts`、`Logger.ts` |
 | 部署 | Chromium 走 npmmirror、TZ Asia/Shanghai、`IMAGE_TAG` | `Dockerfile`、`compose.yaml` |
-| 测试 | 11 个用例（静默时段含跨午夜、目标比例、配置校验） | `scripts/test/humanize.test.cjs` |
+| 测试 | 21 个用例（静默时段含跨午夜、目标比例、配置校验、中文日志、当天去重） | `scripts/test/` |
 
 ## 未完成
 
-- **中文日志**：v5 的日志是结构化事件（`logger.event`）且被 `control-api` 解析，逐条翻译会牵连面板解析，建议单独做 i18n 层，不与功能移植混在一个 PR。
 - **ClawBot 推送**：按需求跳过。
-- **面板 / control-api 国内适配**：未做。
+- **面板 / control-api 国内适配**：未做（v5 自带英文面板，功能与 V4 面板不对等）。
 - **ZHCN 每日任务解析**：代码上未发现硬编码英文 offer 名，需真实运行验证。
-- **回归测试**：11 个用例仅覆盖新增工具（静默时段、目标比例、配置校验），未覆盖签到/搜索主链路。
+- **主链路回归测试**：现有 21 个用例只覆盖新增工具，签到/搜索/offer 解析仍未覆盖。
 
 ## 测试步骤
 
