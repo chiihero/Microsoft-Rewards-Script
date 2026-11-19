@@ -60,16 +60,19 @@ export class BrowserSearch extends BaseActivity {
                 tracker.context,
                 `${tracker.done() ? 'Completed' : 'Stopped'} Bing searches | pointsGained=${stats.totalGained ?? 'unknown'} | currentBalance=${this.bot.userData.currentPoints} | previousBalance=${startBalance} | searches=${stats.performed} | ${tracker.progress()}`
             )
-            const completed = tracker.quotaComplete() || (tracker.zeroPointRun && stats.performed > 0)
+            const targetReached = tracker.targetReached()
+            const completed = tracker.quotaComplete() || targetReached || (tracker.zeroPointRun && stats.performed > 0)
             this.bot.recordActivity(
                 'search',
                 activityResult(
                     completed ? 'confirmed' : 'unconfirmed',
                     tracker.zeroPointRun && completed
                         ? 'bounded-zero-point-run'
-                        : completed
-                          ? 'quota-complete'
-                          : 'quota-incomplete',
+                        : targetReached
+                          ? 'humanize-target-reached'
+                          : completed
+                            ? 'quota-complete'
+                            : 'quota-incomplete',
                     undefined,
                     stats.totalGained
                 )
@@ -423,9 +426,11 @@ class PointsTracker implements SearchTracker {
             `Search points remaining | edge=${this.missing.edgePoints} | desktop=${this.missing.desktopPoints} | mobile=${this.missing.mobilePoints}`
         )
 
-        // 拟人化：按比例完成，必要时保留一部分额度不打满
+        // 拟人化：按比例完成，必要时保留一部分额度不打满。
+        // 至少保留 1 分可赚，避免 totalPoints 很小时 targetRemaining 把整轮直接判成完成。
         const ratio = getSearchTargetRatio(this.bot.config)
-        this.targetRemaining = Math.max(0, Math.ceil(this.missing.totalPoints * (1 - ratio)))
+        const keep = Math.ceil(this.missing.totalPoints * (1 - ratio))
+        this.targetRemaining = Math.min(Math.max(this.missing.totalPoints - 1, 0), Math.max(keep, 0))
         if (this.targetRemaining > 0) {
             this.bot.logger.info(
                 this.isMobile,
@@ -480,11 +485,18 @@ class PointsTracker implements SearchTracker {
         return this.missing.totalPoints <= this.targetRemaining
     }
 
+    /** 是否因为 humanize 目标比例主动收工（与「额度打满」区分，用于完成状态判定） */
+    targetReached(): boolean {
+        return this.targetRemaining > 0 && this.missing.available !== false && this.missing.totalPoints <= this.targetRemaining
+    }
+
     quotaComplete(): boolean {
         return this.missing.available !== false && this.missing.totalPoints <= 0
     }
 
     progress(): string {
-        return `remaining=${this.missing.totalPoints}`
+        return this.targetRemaining > 0
+            ? `remaining=${this.missing.totalPoints} | target=${this.targetRemaining}`
+            : `remaining=${this.missing.totalPoints}`
     }
 }

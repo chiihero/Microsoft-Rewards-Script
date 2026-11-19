@@ -135,10 +135,18 @@ const WebhookSchema = z.strictObject({
     webhookLogFilter: LogFilterSchema
 })
 
+const ClockValue = z
+    .string()
+    .regex(/^\d{1,2}:\d{2}$/, 'Expected HH:MM')
+    .refine(value => {
+        const [hours, minutes] = value.split(':').map(Number)
+        return Number(hours) <= 23 && Number(minutes) <= 59
+    }, 'Expected a valid time of day')
+
 const QuietHoursSchema = z.strictObject({
     days: z.array(z.string()).min(1),
-    start: z.string().regex(/^\d{1,2}:\d{2}$/, 'Expected HH:MM'),
-    end: z.string().regex(/^\d{1,2}:\d{2}$/, 'Expected HH:MM')
+    start: ClockValue,
+    end: ClockValue
 })
 
 const RatioRangeSchema = z

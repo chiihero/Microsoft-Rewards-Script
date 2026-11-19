@@ -33,7 +33,10 @@ export class RunCoordinator {
     }
 
     async run(): Promise<void> {
-        await waitForQuietHours(this.bot.config, this.bot.logger, this.bot.signal)
+        // cluster 模式下 worker 要等 master 的 chunk，等待会吞掉消息，只让 primary 等
+        if (this.bot.config.clusters <= 1 || cluster.isPrimary) {
+            await waitForQuietHours(this.bot.config, this.bot.logger, this.bot.signal)
+        }
         const totalAccounts = this.accounts.length
         const runStartTime = Date.now()
 

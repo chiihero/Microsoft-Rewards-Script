@@ -42,6 +42,32 @@ test('oversized quiet window spanning midnight is handled', () => {
     assert.ok(wait > 89 * 60_000 && wait <= 90 * 60_000, `unexpected wait ${wait}`)
 })
 
+test('cross-midnight window still applies after midnight via the previous day', () => {
+    const config = humanizeConfig({
+        quietHours: [{ days: ['monday'], start: '23:00', end: '01:00' }]
+    })
+    const wait = quietWaitMs(config, new Date(2026, 10, 17, 0, 30, 0)) // Tuesday 00:30
+    assert.ok(wait > 29 * 60_000 && wait <= 30 * 60_000, `unexpected wait ${wait}`)
+})
+
+test('day names are matched exactly, not by prefix', () => {
+    const config = humanizeConfig({ quietHours: [{ days: ['s'], start: '12:00', end: '14:30' }] })
+    assert.equal(quietWaitMs(config, new Date(2026, 10, 16, 13, 0, 0)), 0)
+})
+
+test('invalid clock values fall back to the default window instead of crashing', () => {
+    const config = structuredClone(require('../../config.example.json'))
+    config.humanize = {
+        enabled: true,
+        quietHours: [{ days: ['monday'], start: '25:00', end: '14:30' }],
+        searchTargetRatio: { min: 0.85, max: 1 }
+    }
+    const parsed = validateConfig(config)
+    assert.deepEqual(parsed.humanize.quietHours, [
+        { days: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], start: '12:00', end: '14:30' }
+    ])
+})
+
 test('search target ratio falls back to 1 when disabled and clamps to the range', () => {
     const disabled = humanizeConfig()
     disabled.humanize.enabled = false
