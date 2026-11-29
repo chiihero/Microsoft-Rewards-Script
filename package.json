@@ -23,6 +23,8 @@
         "test:worker-gaps": "node --test scripts/api/workerGaps.test.cjs",
         "test:router-state-tree": "node --test scripts/api/routerStateTree.test.cjs",
         "test:serverchan": "node --test scripts/api/serverchan.test.cjs",
+        "region:list": "node ./dist/util/Clash.js --list",
+        "region:switch": "node ./dist/util/Clash.js",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "clear-diagnostics": "rimraf diagnostics",
