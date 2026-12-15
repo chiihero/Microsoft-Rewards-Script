@@ -1,0 +1,138 @@
+name: Release Docker Image (v4)
+
+on:
+    release:
+        types: [published]
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: 'Git tag to build (e.g. v4.3.7). Leave empty to build the selected branch as a -dev image.'
+                required: false
+                default: ''
+
+permissions:
+    contents: read
+    packages: write
+
+concurrency:
+    group: release-image-${{ github.event.release.tag_name || inputs.tag || github.ref }}
+    cancel-in-progress: false
+
+env:
+    REGISTRY: ghcr.io
+    IMAGE_NAME: chiihero/microsoft-rewards-script
+    DOCKER_BUILD_RECORD_UPLOAD: 'false'
+
+jobs:
+    prepare:
+        name: Resolve image tags
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        outputs:
+            skip: ${{ steps.resolve.outputs.skip }}
+            ref: ${{ steps.resolve.outputs.ref }}
+            version: ${{ steps.resolve.outputs.version }}
+            list: ${{ steps.resolve.outputs.list }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+                  persist-credentials: false
+
+            - name: Resolve image tags
+              id: resolve
+              env:
+                  EVENT_NAME: ${{ github.event_name }}
+                  RELEASE_TAG: ${{ github.event.release.tag_name }}
+                  INPUT_TAG: ${{ inputs.tag }}
+                  DISPATCH_REF: ${{ github.ref_name }}
+              run: |
+                  set -euo pipefail
+                  IMAGE="$REGISTRY/$IMAGE_NAME"
+
+                  if [ "$EVENT_NAME" = 'release' ]; then
+                      # Only v4 releases are built by this workflow; other lines are skipped.
+                      if [[ "$RELEASE_TAG" != v4.* ]]; then
+                          echo "LOG: Release tag '$RELEASE_TAG' is not a v4 release; skipped."
+                          echo "skip=true" >> "$GITHUB_OUTPUT"
+                          exit 0
+                      fi
+                      REF="$RELEASE_TAG"
+                      VERSION="${REF#v}"
+                      MAJOR="${VERSION%%.*}"
+                      # Exact version + moving major tag (e.g. :4.3.7 and :4); never :latest (that belongs to v5).
+                      TAGS="$IMAGE:$VERSION"$'\n'"$IMAGE:$MAJOR"
+                  elif [ -n "$INPUT_TAG" ]; then
+                      # Manual run on a tag follows the same rule as a release.
+                      if [[ "$INPUT_TAG" != v4.* ]]; then
+                          echo "LOG: Input tag '$INPUT_TAG' is not a v4 tag; skipped."
+                          echo "skip=true" >> "$GITHUB_OUTPUT"
+                          exit 0
+                      fi
+                      REF="$INPUT_TAG"
+                      VERSION="${REF#v}"
+                      MAJOR="${VERSION%%.*}"
+                      TAGS="$IMAGE:$VERSION"$'\n'"$IMAGE:$MAJOR"
+                  else
+                      # Manual run on a branch: build a -dev image from package.json only.
+                      # Release version tags and the moving major tag are never touched.
+                      REF="$DISPATCH_REF"
+                      VERSION="$(node -p "require('./package.json').version")-dev"
+                      TAGS="$IMAGE:$VERSION"
+                  fi
+
+                  {
+                      echo "skip=false"
+                      echo "ref=$REF"
+                      echo "version=$VERSION"
+                      echo "list<<EOF"
+                      echo "$TAGS"
+                      echo "EOF"
+                  } >> "$GITHUB_OUTPUT"
+                  echo "LOG: Ref: $REF"
+                  echo "LOG: Tags:"
+                  echo "$TAGS"
+
+    deploy:
+        name: Build and push image
+        needs: prepare
+        if: needs.prepare.outputs.skip != 'true'
+        runs-on: ubuntu-24.04
+        # arm64 is cross-built through QEMU emulation and is slow, so allow plenty of time.
+        timeout-minutes: 90
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ needs.prepare.outputs.ref }}
+                  persist-credentials: false
+
+            - name: Log in to GHCR
+              uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+              with:
+                  registry: ${{ env.REGISTRY }}
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Set up QEMU
+              uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+              with:
+                  platforms: arm64
+
+            - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+            - name: Build and push Docker image
+              uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+              with:
+                  context: .
+                  push: true
+                  platforms: linux/amd64,linux/arm64
+                  tags: ${{ needs.prepare.outputs.list }}
+                  cache-from: type=gha,version=2,scope=release-image-v4
+                  cache-to: type=gha,version=2,scope=release-image-v4,mode=max
+                  labels: |
+                      org.opencontainers.image.source=https://github.com/${{ github.repository }}
+                      org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+                      org.opencontainers.image.revision=${{ github.sha }}

@@ -100,7 +100,7 @@
 | **调度**       | 手动 / 计划任务                       | 内置 cron + API 改调度                               |
 | **headless**   | 可选（可见窗口）                      | 强制 `true`（无显示器）                              |
 | **数据持久化** | `sessions/` 目录                      | `./config/` + `./sessions/` 挂载                     |
-| **升级方式**   | `git pull` + `npm run build`          | `docker compose up -d --build`                       |
+| **升级方式**   | `git pull` + `npm run build`          | `pull && up -d`（拉镜像）/ `--build`（本地构建）     |
 | **前置要求**   | Node.js 24+                           | Docker + Docker Compose                              |
 
 > ⚠️ 与 v3（`main` 分支）不同：**账号统一在 `.env` 中配置**（`ACCOUNT_1_EMAIL` 等），不再使用 `accounts.json`；行为配置仍在 `config.json`（Docker 下用 `CONFIG_*` 环境变量）。
@@ -244,6 +244,31 @@ docker compose logs -f          # 查看日志
 docker compose down             # 停止并删除容器
 docker compose restart          # 重启（不重建）
 ```
+
+</details>
+
+<details open>
+<summary><b>直接拉取镜像（免本地构建）</b></summary>
+
+Release 发版时会自动构建并推送镜像到 ghcr.io，无需本地构建代码。把 `compose.yaml` 中 `build: .` 和 `image: microsoft-rewards-script:china` 两行换成：
+
+```yaml
+services:
+    microsoft-rewards-script:
+        # 直接使用 Release 自动构建的本仓库镜像（非原作者官方镜像），其余配置保持不变
+        image: ghcr.io/chiihero/microsoft-rewards-script:4
+```
+
+- **版本 tag**：与 Release 版本号一致（去掉开头的 `v`，如 Release `v4.3.7` → `:4.3.7`）；另有跟随 v4 最新版本的主版本 tag `:4`。`latest` 属于 v5 分支镜像，本分支不使用
+- `.env` 账号、`environment` 覆盖、数据持久化等配置与上方本地构建方式完全相同（见步骤 1、2、4）
+- 启动 / 升级：
+
+```bash
+docker compose up -d                         # 首次启动，自动拉取镜像
+docker compose pull && docker compose up -d   # 升级：拉取新版本镜像并重建容器
+```
+
+> 💡 镜像从包含自动构建 workflow 之后的第一个 Release 才开始提供，更早版本请用上方的本地构建方式。
 
 </details>
 
