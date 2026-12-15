@@ -60,6 +60,7 @@ RUN set -eux; \
     fi; \
     apt-get update && apt-get install -y --no-install-recommends \
     cron \
+    procps \
     gettext-base \
     jq \
     tzdata \
