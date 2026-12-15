@@ -15,16 +15,14 @@ function apply(state, raw, receivedAt) {
 }
 
 test('parses the logger envelope and strips ANSI formatting', () => {
-    const entry = parseLogLine(
-        `\u001b[32m${line('account.n', 'LOGIN', 'Starting login process', 'INFO', 'MOBILE')}\u001b[39m`
-    )
+    const entry = parseLogLine(`\u001b[32m${line('account.n', 'LOGIN', '开始登录流程', 'INFO', 'MOBILE')}\u001b[39m`)
 
     assert.equal(entry.parsed, true)
     assert.equal(entry.user, 'account.n')
     assert.equal(entry.level, 'info')
     assert.equal(entry.platform, 'MOBILE')
     assert.equal(entry.title, 'LOGIN')
-    assert.equal(entry.message, 'Starting login process')
+    assert.equal(entry.message, '开始登录流程')
 })
 
 test('keeps account geoLocale, resolved locale, and cached region as separate fields', () => {
@@ -35,7 +33,7 @@ test('keeps account geoLocale, resolved locale, and cached region as separate fi
         line(
             'account.n',
             'ACCOUNT-START',
-            'Starting account: account.n@example.com | geoLocale: auto | locale: nl-NL | cachedRegion: NL'
+            '开始处理账户: account.n@example.com | geoLocale: auto | locale: nl-NL | 缓存区域: NL'
         ),
         '2026-08-06T09:20:01.000Z'
     )
@@ -53,7 +51,7 @@ test('keeps mobile and desktop browser search pools separate in earnable points'
         line(
             'account.n',
             'POINTS',
-            'Earnable today | Mobile: 60 | Browser: 90 | App: 0 | account.n@example.com | locale: nl-NL'
+            '今日可赚取 | 移动端: 60 | 浏览器: 90 | App: 0 | account.n@example.com | locale: nl-NL'
         ),
         '2026-08-06T09:20:01.000Z'
     )
@@ -70,17 +68,17 @@ test('attributes per-account summaries by logger user when cluster output is int
 
     apply(
         state,
-        line('alpha', 'ACCOUNT-START', 'Starting account: alpha@example.com | geoLocale: US | locale: en-US'),
+        line('alpha', 'ACCOUNT-START', '开始处理账户: alpha@example.com | geoLocale: US | locale: en-US'),
         '2026-08-06T09:20:01.000Z'
     )
     apply(
         state,
-        line('beta', 'ACCOUNT-START', 'Starting account: beta@example.com | geoLocale: GB | locale: en-GB'),
+        line('beta', 'ACCOUNT-START', '开始处理账户: beta@example.com | geoLocale: GB | locale: en-GB'),
         '2026-08-06T09:20:02.000Z'
     )
     apply(
         state,
-        line('alpha', 'SEARCH-MANAGER', 'Search summary | mobile=30 | desktop=90 | bonus=0 | total=120'),
+        line('alpha', 'SEARCH-MANAGER', '搜索汇总 | 移动端=30 | 桌面端=90 | 额外=0 | 总计=120'),
         '2026-08-06T09:20:03.000Z'
     )
 
@@ -98,27 +96,45 @@ test('tracks the most recently received point update across interleaved accounts
 
     apply(
         state,
-        line('alpha', 'ACCOUNT-START', 'Starting account: alpha@example.com | geoLocale: US | locale: en-US'),
+        line('alpha', 'ACCOUNT-START', '开始处理账户: alpha@example.com | geoLocale: US | locale: en-US'),
         '2026-08-06T09:20:01.000Z'
     )
     apply(
         state,
-        line('alpha', 'SEARCH-BING', 'pointsGained=3 | currentBalance=1003', 'INFO', 'DESKTOP'),
+        line(
+            'alpha',
+            'SEARCH-BING',
+            '必应搜索完成 | 获得积分=3 | 当前余额=1003 | 之前余额=1000 | 搜索次数=1 | remaining=570',
+            'INFO',
+            'DESKTOP'
+        ),
         '2026-08-06T09:20:02.000Z'
     )
     apply(
         state,
-        line('beta', 'ACCOUNT-START', 'Starting account: beta@example.com | geoLocale: GB | locale: en-GB'),
+        line('beta', 'ACCOUNT-START', '开始处理账户: beta@example.com | geoLocale: GB | locale: en-GB'),
         '2026-08-06T09:20:03.000Z'
     )
     apply(
         state,
-        line('beta', 'SEARCH-BING', 'pointsGained=3 | currentBalance=2003', 'INFO', 'DESKTOP'),
+        line(
+            'beta',
+            'SEARCH-BING',
+            '必应搜索完成 | 获得积分=3 | 当前余额=2003 | 之前余额=2000 | 搜索次数=1 | remaining=570',
+            'INFO',
+            'DESKTOP'
+        ),
         '2026-08-06T09:20:04.000Z'
     )
     apply(
         state,
-        line('alpha', 'SEARCH-BING', 'pointsGained=3 | currentBalance=1006', 'INFO', 'DESKTOP'),
+        line(
+            'alpha',
+            'SEARCH-BING',
+            '必应搜索完成 | 获得积分=3 | 当前余额=1006 | 之前余额=1003 | 搜索次数=1 | remaining=567',
+            'INFO',
+            'DESKTOP'
+        ),
         '2026-08-06T09:20:05.000Z'
     )
 
@@ -132,40 +148,40 @@ test('recognizes every activity format used for live point accumulation', () => 
     const state = createRunState()
     apply(
         state,
-        line('alpha', 'ACCOUNT-START', 'Starting account: alpha@example.com | geoLocale: US | locale: en-US'),
+        line('alpha', 'ACCOUNT-START', '开始处理账户: alpha@example.com | geoLocale: US | locale: en-US'),
         '2026-08-06T09:20:00.000Z'
     )
 
     const events = [
-        ['SEARCH-BING', 'pointsGained=3 | currentBalance=1003', 'search'],
-        ['SEARCH-BONUS', 'pointsGained=3 | currentBalance=1006 | progress=3/30', 'bonus'],
-        ['READ-TO-EARN', 'Read article 1/10 | status=200 | pointsGained=3 | currentBalance=1009', 'read'],
-        ['DAILY-CHECK-IN', 'Completed Daily Check-In | type=103 | pointsGained=3 | currentBalance=1012', 'checkIn'],
+        [
+            'SEARCH-BING',
+            '必应搜索完成 | 获得积分=3 | 当前余额=1003 | 之前余额=1000 | 搜索次数=1 | remaining=570',
+            'search'
+        ],
+        [
+            'SEARCH-BONUS',
+            '必应搜索完成 | 获得积分=3 | 当前余额=1006 | 之前余额=1003 | 搜索次数=1 | progress=3/30',
+            'bonus'
+        ],
+        ['READ-TO-EARN', '已阅读第 1/10 篇文章 | status=200 | pointsGained=3 | currentBalance=1009', 'read'],
+        ['DAILY-CHECK-IN', '每日签到完成 | type=103 | pointsGained=3 | currentBalance=1012', 'checkIn'],
         [
             'CLAIM-BONUS-POINTS',
-            'Completed ClaimBonusPoints | acknowledged=true | pointsGained=3 | currentBalance=1015',
+            '领取奖励积分完成 | acknowledged=true | pointsGained=3 | currentBalance=1015',
             'claimBonus'
         ],
         [
             'CLAIM-REWARD',
-            'Reward claimed | offerId=test | status=200 | pointsGained=3 | currentBalance=1018',
+            '奖励已领取 | offerId=test | status=200 | pointsGained=3 | currentBalance=1018',
             'claimReward'
         ],
-        ['URL-REWARD', 'Completed UrlReward | offerId=test | pointsGained=3 | currentBalance=1021', 'urlReward'],
-        [
-            'VISUAL-SEARCH',
-            'Daily visual search done | pointsGained=3 | currentBalance=1024 | query="test"',
-            'visualSearch'
-        ],
-        ['APP-REWARD', 'Completed AppReward | offerId=test | pointsGained=3 | currentBalance=1027', 'appReward'],
-        [
-            'PUNCHCARD',
-            'Reported child | offerId=test | status=200 | acknowledged=true | pointsGained=3 | currentBalance=1030',
-            'punchcard'
-        ],
+        ['URL-REWARD', 'UrlReward 完成 | offerId=test | pointsGained=3 | currentBalance=1021', 'urlReward'],
+        ['VISUAL-SEARCH', '每日视觉搜索完成 | pointsGained=3 | currentBalance=1024 | query="test"', 'visualSearch'],
+        ['APP-REWARD', 'AppReward 完成 | offerId=test | pointsGained=3 | currentBalance=1027', 'appReward'],
+        ['PUNCHCARD', '任务 "test" COMPLETE | reported=6 | pointsGained=3 | currentBalance=1030', 'punchcard'],
         [
             'SEARCH-ON-BING-SEARCH',
-            'SearchOnBing activity completed | pointsGained=3 | currentBalance=1033 | query="test" | offerProgress=1',
+            'SearchOnBing 活动完成 | 获得积分=3 | 当前余额=1033 | 查询="test" | 活动进度=1',
             'searchOnBing'
         ]
     ]
@@ -180,7 +196,7 @@ test('recognizes every activity format used for live point accumulation', () => 
 
     apply(
         state,
-        line('alpha', 'FLOW', 'Points collected | pointsGained=40 | currentBalance=1040 | account=alpha@example.com'),
+        line('alpha', 'FLOW', '积分已收集 | 获得积分=40 | 现余额=1040 | 账户=alpha@example.com'),
         '2026-08-06T09:21:00.000Z'
     )
     assert.equal(account.live.gained, 40)
@@ -192,12 +208,12 @@ test('tracks background Edge browsing progress and ETA for the correct account',
 
     apply(
         state,
-        line('alpha', 'ACCOUNT-START', 'Starting account: alpha@example.com | geoLocale: US | locale: en-US'),
+        line('alpha', 'ACCOUNT-START', '开始处理账户: alpha@example.com | geoLocale: US | locale: en-US'),
         '2026-08-06T09:20:00.000Z'
     )
     apply(
         state,
-        line('beta', 'ACCOUNT-START', 'Starting account: beta@example.com | geoLocale: GB | locale: en-GB'),
+        line('beta', 'ACCOUNT-START', '开始处理账户: beta@example.com | geoLocale: GB | locale: en-GB'),
         '2026-08-06T09:20:01.000Z'
     )
     apply(
@@ -205,7 +221,7 @@ test('tracks background Edge browsing progress and ETA for the correct account',
         line(
             'alpha',
             'EDGE-BROWSING',
-            'Started background Edge browsing activity | offerId=DailyCheckIn_Edge | type=29 | targetMinutes=30 | reports=6 | serverIntervalMinutes=5 | jitterSeconds=5-20 | estimatedDurationMinutes=31.2',
+            '开始后台 Edge 浏览活动 | offerId=DailyCheckIn_Edge | type=29 | targetMinutes=30 | reports=6 | serverIntervalMinutes=5 | jitterSeconds=5-20 | estimatedDurationMinutes=31.2',
             'INFO',
             'MOBILE'
         ),
@@ -216,7 +232,7 @@ test('tracks background Edge browsing progress and ETA for the correct account',
         line(
             'alpha',
             'EDGE-BROWSING',
-            'Edge browsing progress | reportsCompleted=0/6 | reportsRemaining=6 | scheduledMinutesCovered=0/30 | nextReportInSeconds=311.4 | accepted=0 | duplicates=0 | failed=0 | elapsedMinutes=0 | estimatedRemainingMinutes=31.2',
+            'Edge 浏览进度 | reportsCompleted=0/6 | reportsRemaining=6 | scheduledMinutesCovered=0/30 | nextReportInSeconds=311.4 | accepted=0 | duplicates=0 | failed=0 | elapsedMinutes=0 | estimatedRemainingMinutes=31.2',
             'INFO',
             'MOBILE'
         ),
@@ -227,7 +243,7 @@ test('tracks background Edge browsing progress and ETA for the correct account',
         line(
             'alpha',
             'EDGE-BROWSING',
-            'Submitted Edge browsing report | report=1/6 | status=200 | duplicate=false | cookies=MUID,MC1 | reportsRemaining=5 | scheduledMinutesCovered=5/30 | accepted=1 | duplicates=0 | failed=0 | elapsedMinutes=5.2 | estimatedRemainingMinutes=26',
+            '已提交 Edge 浏览报告 | report=1/6 | status=200 | duplicate=false | cookies=MUID,MC1 | reportsRemaining=5 | scheduledMinutesCovered=5/30 | accepted=1 | duplicates=0 | failed=0 | elapsedMinutes=5.2 | estimatedRemainingMinutes=26',
             'INFO',
             'MOBILE'
         ),
@@ -235,13 +251,7 @@ test('tracks background Edge browsing progress and ETA for the correct account',
     )
     apply(
         state,
-        line(
-            'alpha',
-            'EDGE-BROWSING',
-            'Foreground activities finished; waiting for the background Edge browsing activity',
-            'INFO',
-            'MOBILE'
-        ),
+        line('alpha', 'EDGE-BROWSING', '前台活动已完成；正在等待后台 Edge 浏览活动', 'INFO', 'MOBILE'),
         '2026-08-06T09:26:00.000Z'
     )
 
@@ -269,7 +279,7 @@ test('tracks background Edge browsing progress and ETA for the correct account',
         line(
             'alpha',
             'EDGE-BROWSING',
-            'Finished background Edge browsing activity | reports=6 | scheduledMinutesCovered=30/30 | accepted=6 | duplicates=0 | failed=0 | elapsedMinutes=31.2 | estimatedRemainingMinutes=0',
+            '后台 Edge 浏览活动结束 | reports=6 | reportsCompleted=6/6 | reportsRemaining=0 | scheduledMinutesCovered=30/30 | serverComplete=true | accepted=6 | duplicates=0 | failed=0 | elapsedMinutes=31.2 | estimatedRemainingMinutes=0',
             'INFO',
             'MOBILE'
         ),
@@ -291,7 +301,7 @@ test('marks Edge browsing complete when Microsoft completes before the local max
 
     apply(
         state,
-        line('alpha', 'ACCOUNT-START', 'Starting account: alpha@example.com | geoLocale: US | locale: en-US'),
+        line('alpha', 'ACCOUNT-START', '开始处理账户: alpha@example.com | geoLocale: US | locale: en-US'),
         '2026-08-13T09:20:00.000Z'
     )
     apply(
@@ -299,7 +309,7 @@ test('marks Edge browsing complete when Microsoft completes before the local max
         line(
             'alpha',
             'EDGE-BROWSING',
-            'Started background Edge browsing activity | offerId=DailyCheckIn_Edge | type=29 | targetMinutes=30 | reports=6 | serverDriven=true | serverIntervalMinutes=5 | jitterSeconds=5-20 | estimatedDurationMinutes=31.2',
+            '开始后台 Edge 浏览活动 | offerId=DailyCheckIn_Edge | type=29 | targetMinutes=30 | reports=6 | serverIntervalMinutes=5 | jitterSeconds=5-20 | estimatedDurationMinutes=31.2',
             'INFO',
             'MOBILE'
         ),
@@ -310,7 +320,7 @@ test('marks Edge browsing complete when Microsoft completes before the local max
         line(
             'alpha',
             'EDGE-BROWSING',
-            'Finished background Edge browsing activity | reports=3 | reportsCompleted=3/6 | reportsRemaining=0 | scheduledMinutesCovered=15/30 | serverComplete=true | accepted=3 | duplicates=0 | failed=0 | elapsedMinutes=15.6 | estimatedRemainingMinutes=0',
+            '后台 Edge 浏览活动结束 | reports=3 | reportsCompleted=3/6 | reportsRemaining=0 | scheduledMinutesCovered=15/30 | serverComplete=true | accepted=3 | duplicates=0 | failed=0 | elapsedMinutes=15.6 | estimatedRemainingMinutes=0',
             'INFO',
             'MOBILE'
         ),
@@ -330,7 +340,7 @@ test('marks Edge browsing partial when the local maximum ends before Microsoft r
 
     apply(
         state,
-        line('alpha', 'ACCOUNT-START', 'Starting account: alpha@example.com | geoLocale: US | locale: en-US'),
+        line('alpha', 'ACCOUNT-START', '开始处理账户: alpha@example.com | geoLocale: US | locale: en-US'),
         '2026-08-13T09:20:00.000Z'
     )
     apply(
@@ -338,7 +348,7 @@ test('marks Edge browsing partial when the local maximum ends before Microsoft r
         line(
             'alpha',
             'EDGE-BROWSING',
-            'Started background Edge browsing activity | offerId=DailyCheckIn_Edge | type=29 | targetMinutes=30 | reports=6 | serverDriven=true | serverIntervalMinutes=5 | jitterSeconds=5-20 | estimatedDurationMinutes=31.2',
+            '开始后台 Edge 浏览活动 | offerId=DailyCheckIn_Edge | type=29 | targetMinutes=30 | reports=6 | serverIntervalMinutes=5 | jitterSeconds=5-20 | estimatedDurationMinutes=31.2',
             'INFO',
             'MOBILE'
         ),
@@ -349,7 +359,7 @@ test('marks Edge browsing partial when the local maximum ends before Microsoft r
         line(
             'alpha',
             'EDGE-BROWSING',
-            'Finished background Edge browsing activity | reports=6 | reportsCompleted=6/6 | reportsRemaining=0 | scheduledMinutesCovered=30/30 | serverComplete=false | accepted=6 | duplicates=0 | failed=0 | elapsedMinutes=31.2 | estimatedRemainingMinutes=0',
+            '后台 Edge 浏览活动结束 | reports=6 | reportsCompleted=6/6 | reportsRemaining=0 | scheduledMinutesCovered=30/30 | serverComplete=false | accepted=6 | duplicates=0 | failed=0 | elapsedMinutes=31.2 | estimatedRemainingMinutes=0',
             'WARN',
             'MOBILE'
         ),
