@@ -371,3 +371,108 @@ test('marks Edge browsing partial when the local maximum ends before Microsoft r
     assert.equal(finished.reportsCompleted, 6)
     assert.equal(finished.reportsTotal, 6)
 })
+
+// ApiSearch.ts: `开始 Bing 搜索 | 当前余额=${startBalance}` (line 19) and
+// `Bing 搜索完成 | 获得积分=${totalGained} | 当前余额=... | 原余额=... | 搜索次数=...` (line 158)
+test('recognizes the ApiSearch wording for search start and completion', () => {
+    const state = createRunState()
+
+    apply(
+        state,
+        line('alpha', 'ACCOUNT-START', '开始处理账户: alpha@example.com | geoLocale: US | locale: en-US'),
+        '2026-08-13T09:20:00.000Z'
+    )
+    apply(
+        state,
+        line('alpha', 'SEARCH-BING', '开始 Bing 搜索 | 当前余额=1000', 'INFO', 'DESKTOP'),
+        '2026-08-13T09:20:01.000Z'
+    )
+    // per-query line (ApiSearch.ts line 117) must not be counted; the session end carries the total
+    apply(
+        state,
+        line(
+            'alpha',
+            'SEARCH-BING',
+            '获得积分=3 | 当前余额=1003 | 查询="ms rewards" | 剩余=57 | 搜索积分=3/5',
+            'INFO',
+            'DESKTOP'
+        ),
+        '2026-08-13T09:20:02.000Z'
+    )
+    apply(
+        state,
+        line(
+            'alpha',
+            'SEARCH-BING',
+            'Bing 搜索完成 | 获得积分=30 | 当前余额=1030 | 原余额=1000 | 搜索次数=10',
+            'INFO',
+            'DESKTOP'
+        ),
+        '2026-08-13T09:20:03.000Z'
+    )
+
+    const account = state.accounts['alpha@example.com']
+    assert.equal(account.live.balance, 1030)
+    assert.equal(account.live.gained, 30)
+    assert.deepEqual(account.live.bySource, { search: 30 })
+    assert.equal(account.live.lastUpdateTs, '2026-08-13T09:20:03.000Z')
+})
+
+// ApiSearch.ts bonus session end: `加成搜索刷分 完成/中止 (${reason}) | 获得积分=... | 当前余额=... | progress=... | 搜索次数=...`
+// (line 258, title SEARCH-BONUS) duplicates the SearchManager.bonusMobile rollup
+// `奖励搜索汇总 | 获得积分=... | 当前余额=...` (SearchManager.ts line 97, title SEARCH-MANAGER),
+// so only the rollup is counted to keep the bonus from being added twice.
+test('counts the bonus search once via the SearchManager rollup in both search modes', () => {
+    const state = createRunState()
+
+    apply(
+        state,
+        line('alpha', 'ACCOUNT-START', '开始处理账户: alpha@example.com | geoLocale: US | locale: en-US'),
+        '2026-08-13T09:30:00.000Z'
+    )
+    apply(
+        state,
+        line(
+            'alpha',
+            'SEARCH-BONUS',
+            '加成搜索刷分 完成 (活动完成) | 获得积分=15 | 当前余额=1045 | progress=3/3 | 搜索次数=10',
+            'INFO',
+            'MOBILE'
+        ),
+        '2026-08-13T09:30:01.000Z'
+    )
+    apply(
+        state,
+        line('alpha', 'SEARCH-MANAGER', '奖励搜索汇总 | 获得积分=15 | 当前余额=1045'),
+        '2026-08-13T09:30:02.000Z'
+    )
+
+    let account = state.accounts['alpha@example.com']
+    assert.equal(account.live.gained, 15)
+    assert.deepEqual(account.live.bySource, { bonus: 15 })
+    assert.equal(account.live.balance, 1045)
+    assert.equal(account.live.lastUpdateTs, '2026-08-13T09:30:02.000Z')
+
+    apply(
+        state,
+        line(
+            'alpha',
+            'SEARCH-BONUS',
+            '加成搜索刷分 中止 (达到最大加成搜索次数) | 获得积分=9 | 当前余额=1054 | progress=3/5 | 搜索次数=15',
+            'INFO',
+            'MOBILE'
+        ),
+        '2026-08-13T09:30:03.000Z'
+    )
+    apply(
+        state,
+        line('alpha', 'SEARCH-MANAGER', '奖励搜索汇总 | 获得积分=9 | 当前余额=1054'),
+        '2026-08-13T09:30:04.000Z'
+    )
+
+    account = state.accounts['alpha@example.com']
+    assert.equal(account.live.gained, 24)
+    assert.deepEqual(account.live.bySource, { bonus: 24 })
+    assert.equal(account.live.balance, 1054)
+    assert.equal(account.live.lastUpdateTs, '2026-08-13T09:30:04.000Z')
+})
