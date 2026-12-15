@@ -84,7 +84,7 @@
 
 - ✅ PushPlus 微信推送（国内推荐，无需翻墙）
 - ✅ Server酱 微信推送（Turbo 版，扫码获取 SendKey 即用）
-- ✅ 微信 ClawBot 推送（腾讯官方 iLink 直连，免费无第三方服务）
+- ✅ 微信 ClawBot 推送（腾讯官方 iLink 直连，免费无第三方服务；不推荐，后期会下线）
 - ✅ Discord / Telegram / ntfy 推送
 - ✅ 全面日志记录（日志过滤 + 落盘 `logs/` 按天分文件，自动清理 90 天前旧日志）
 
@@ -234,7 +234,7 @@ docker compose up -d --build
 - `./config/`：配置文件（首次运行自动生成 `config.json`）
 - `./sessions/`：登录会话（首次登录后 cookie 存这里，后续自动复用）
 
-> 💡 使用微信 ClawBot 推送时，建议先在本地跑一次完成扫码，再把生成的 `clawbot-auth.json` 挂载进容器（或配合 `API_MODE` 在容器内完成扫码）。
+> ⚠️ 微信 ClawBot 通知渠道不推荐使用（登录凭证约一天就过期，每天要重新扫码），后期会下线，建议改用 PushPlus 或 Server酱。
 
 ### 常用命令
 
@@ -503,11 +503,13 @@ docker compose pull && docker compose up -d   # 升级：拉取新版本镜像�
 | `webhook.clawbot.enabled` / `.authFile`                                     | 微信 ClawBot 推送                               | `false` | `CONFIG_CLAWBOT_ENABLED` / `_AUTHFILE`              |
 | `webhook.webhookLogFilter.*`                                                | Webhook 逐条日志过滤（结构同 consoleLogFilter） | `false` | `CONFIG_WEBHOOK_LOG_FILTER_*`                       |
 
-> 💡 **国内推荐**：**PushPlus** 或 **微信 ClawBot**（均直达微信，无需翻墙）。Discord / Telegram / ntfy 需要能访问对应服务。
+> 💡 **国内推荐**：**PushPlus** 或 **Server酱**（均直达微信，无需翻墙）。Discord / Telegram / ntfy 需要能访问对应服务。
 > 运行结束的中文积分摘要会一次性推送（不逐条推日志）。
 
 <details>
 <summary><b>🤖 微信 ClawBot 推送（V4-china 特有）</b></summary>
+
+> ⚠️ **不推荐使用**：ClawBot 登录凭证约一天就过期，每天都要重新扫码，后期会下线该渠道。微信推送建议改用 **PushPlus** 或 **Server酱**（配置见上方表格）。
 
 基于腾讯官方微信 ClawBot（iLink 灰度接口）直连推送，**免费、无第三方服务、消息直达微信聊天列表**。需要你的微信号有 ClawBot 灰度资格（微信 → 我 → 设置 → 插件）。
 
