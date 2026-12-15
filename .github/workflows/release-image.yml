@@ -20,7 +20,6 @@ concurrency:
 
 env:
     REGISTRY: ghcr.io
-    IMAGE_NAME: chiihero/microsoft-rewards-script
     DOCKER_BUILD_RECORD_UPLOAD: 'false'
 
 jobs:
@@ -47,8 +46,10 @@ jobs:
                   RELEASE_TAG: ${{ github.event.release.tag_name }}
                   INPUT_TAG: ${{ inputs.tag }}
                   DISPATCH_REF: ${{ github.ref_name }}
+                  REPOSITORY: ${{ github.repository }}
               run: |
                   set -euo pipefail
+                  IMAGE_NAME="$(echo "$REPOSITORY" | tr '[:upper:]' '[:lower:]')"
                   IMAGE="$REGISTRY/$IMAGE_NAME"
 
                   if [ "$EVENT_NAME" = 'release' ]; then
