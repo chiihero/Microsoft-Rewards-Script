@@ -96,8 +96,8 @@ function ensureAccount(state, email) {
 }
 
 // All patterns adapted for the Chinese-localized fork of Microsoft-Rewards-Script.
-// The field names (offers=, pointsGained=, currentBalance=, etc.) remain in English
-// inside the log messages, but the surrounding text is Chinese.
+// Search activity logs use Chinese field names (获得积分=, 当前余额=), while other
+// activities still log English field names (pointsGained=, currentBalance=).
 const RE = {
     runStart: /^启动微软奖励脚本 \| v(\S+) \| 账户数: (\d+) \| 集群数: (\d+)/,
     accountStart: /^开始处理账户: (\S+) \| geoLocale: ([^|]+?)(?: \| locale: (\S+))?(?: \| 缓存区域: (\S+))?\s*$/,
@@ -233,8 +233,8 @@ function applyLivePoints(state, entry) {
     const source = pointEventSource(entry.title, msg)
     if (!source) return false
 
-    const gained = numericField(msg, 'pointsGained')
-    const balance = numericField(msg, 'currentBalance')
+    const gained = numericField(msg, 'pointsGained') ?? numericField(msg, '获得积分')
+    const balance = numericField(msg, 'currentBalance') ?? numericField(msg, '当前余额')
     if (gained == null && balance == null) return false
     return addGain(target(), gained ?? 0, balance, source)
 }
