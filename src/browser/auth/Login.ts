@@ -56,6 +56,10 @@ export function isFidoLoginUrl(rawUrl: string): boolean {
     }
 }
 
+export function isCookieConsentText(text: string): boolean {
+    return /cookie/i.test(text) && /(接受|拒绝|管理\s*Cookie|Accept|Reject|Manage)/i.test(text)
+}
+
 export class Login {
     emailLogin: EmailLogin
     passwordlessLogin: PasswordlessLogin
@@ -79,6 +83,8 @@ export class Login {
         emailVerificationInput: 'input#proof-confirmation-email-input',
         accountLocked: '#serviceAbuseLandingTitle',
         errorAlert: 'div[role="alert"]',
+        cookieConsent: '#wcpConsentBannerCtrl',
+        cookieConsentButton: '#wcpConsentBannerCtrl > * > button:first-child',
         passwordEntry: '[data-testid="passwordEntry"]',
         emailEntry: 'input#usernameEntry',
         kmsiVideo: '[data-testid="kmsiVideo"]',
@@ -132,6 +138,7 @@ export class Login {
                 iteration++
                 this.bot.logger.debug(this.bot.isMobile, 'LOGIN', `状态检查迭代 ${iteration}/${maxIterations}`)
 
+                await this.dismissCookieConsent(page)
                 const state = await this.detectCurrentState(page)
                 this.bot.logger.debug(this.bot.isMobile, 'LOGIN', `当前状态: ${state}`)
 
@@ -219,7 +226,6 @@ export class Login {
 
         // Page/state selectors are checked together; page-specific routing is resolved below by priority
         const stateChecks: Array<[string, LoginState]> = [
-            [this.selectors.errorAlert, 'ERROR_ALERT'],
             [this.selectors.passwordEntry, 'PASSWORD_INPUT'],
             [this.selectors.emailEntry, 'EMAIL_INPUT'],
             [this.selectors.recoveryEmail, 'RECOVERY_EMAIL_INPUT'],
@@ -238,7 +244,7 @@ export class Login {
             [this.selectors.otpInput, 'OTP_CODE_ENTRY']
         ]
 
-        const [results, identityBanner, primaryButton, passwordEntry, footerAction, footerActionText] =
+        const [results, hasErrorAlert, identityBanner, primaryButton, passwordEntry, footerAction, footerActionText] =
             await Promise.all([
                 Promise.all(
                     stateChecks.map(async ([sel, state]) => {
@@ -246,6 +252,7 @@ export class Login {
                         return visible ? state : null
                     })
                 ),
+                this.hasErrorAlert(page),
                 this.checkSelector(page, this.selectors.identityBanner),
                 this.checkSelector(page, this.selectors.primaryButton),
                 this.checkSelector(page, this.selectors.passwordEntry),
@@ -256,6 +263,8 @@ export class Login {
                     .innerText({ timeout: 200 })
                     .catch(() => '')
             ])
+
+        if (hasErrorAlert) results.push('ERROR_ALERT')
 
         const visibleStates = results.filter((s): s is LoginState => s !== null)
         if (visibleStates.length > 0) {
@@ -340,6 +349,41 @@ export class Login {
             .waitForSelector(selector, { state: 'visible', timeout: 5000 })
             .then(() => true)
             .catch(() => false)
+    }
+
+    private async hasErrorAlert(page: Page): Promise<boolean> {
+        try {
+            const alerts = page.locator(this.selectors.errorAlert)
+            const count = await alerts.count()
+            for (let i = 0; i < count; i++) {
+                const alert = alerts.nth(i)
+                const visible = await alert.isVisible().catch(() => false)
+                if (!visible) continue
+                const text = (await alert.innerText().catch(() => '')).trim()
+                if (isCookieConsentText(text)) continue
+                const inConsentBanner = await alert
+                    .evaluate((el: Element) => !!el.closest('#wcpConsentBannerCtrl'))
+                    .catch(() => false)
+                if (inConsentBanner) continue
+                return true
+            }
+            return false
+        } catch {
+            return false
+        }
+    }
+
+    private async dismissCookieConsent(page: Page): Promise<boolean> {
+        const banner = page.locator(this.selectors.cookieConsent).first()
+        const visible = await banner.isVisible().catch(() => false)
+        if (!visible) return false
+        const clicked = await this.bot.browser.utils
+            .ghostClick(page, this.selectors.cookieConsentButton)
+            .catch(() => false)
+        if (!clicked) return false
+        this.bot.logger.debug(this.bot.isMobile, 'LOGIN', '已关闭 Cookie 同意横幅')
+        await this.bot.utils.wait(300)
+        return true
     }
 
     private normalizeSignInText(value: string): string {
@@ -500,6 +544,12 @@ export class Login {
                 if (!errorMsg) {
                     this.bot.logger.warn(this.bot.isMobile, 'LOGIN', '告警容器无文本，视为瞬时状态，稍后重新检测')
                     await this.bot.utils.wait(2000)
+                    return true
+                }
+                if (isCookieConsentText(errorMsg)) {
+                    this.bot.logger.debug(this.bot.isMobile, 'LOGIN', '告警容器为 Cookie 同意横幅，关闭后继续登录')
+                    await this.dismissCookieConsent(page)
+                    await this.bot.utils.wait(500)
                     return true
                 }
                 this.bot.logger.error(this.bot.isMobile, 'LOGIN', `账户错误: ${errorMsg}`)
