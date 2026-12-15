@@ -8,10 +8,12 @@ services:
         container_name: microsoft-rewards-script
         restart: unless-stopped
         volumes:
+            # 与 entrypoint / 应用实际使用的路径保持一致（cwd 为项目根目录）：
+            #   config.json -> /usr/src/microsoft-rewards-script/config/config.json
+            #   sessions   -> /usr/src/microsoft-rewards-script/sessions/sessions.db
             - ./config:/usr/src/microsoft-rewards-script/config
             - ./sessions:/usr/src/microsoft-rewards-script/sessions
         env_file:
-            # Load account credentials from the .env file (ACCOUNT_1_EMAIL, optional ACCOUNT_1_PASSWORD, etc.)
             - path: .env
         environment:
             # ── Scheduler ──────────────────────────────────────
