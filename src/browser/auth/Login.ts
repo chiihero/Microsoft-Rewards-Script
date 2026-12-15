@@ -56,6 +56,15 @@ export function isFidoLoginUrl(rawUrl: string): boolean {
     }
 }
 
+// Cookie同意横幅的告警文本（中英文案）总是同时含 "Cookie" 和「接受/拒绝/管理」类按钮词，
+// 以此和真实账号错误区分，避免横幅被当成登录失败（issue #88）
+const COOKIE_CONSENT_WORD_PATTERN = /cookie/i
+const COOKIE_CONSENT_ACTION_PATTERN = /接受|拒绝|管理|同意|accept|reject|decline|manage/i
+
+export function isCookieConsentBannerText(text: string): boolean {
+    return COOKIE_CONSENT_WORD_PATTERN.test(text) && COOKIE_CONSENT_ACTION_PATTERN.test(text)
+}
+
 export class Login {
     emailLogin: EmailLogin
     passwordlessLogin: PasswordlessLogin
@@ -131,6 +140,9 @@ export class Login {
 
                 iteration++
                 this.bot.logger.debug(this.bot.isMobile, 'LOGIN', `状态检查迭代 ${iteration}/${maxIterations}`)
+
+                // Cookie同意横幅会盖住登录页并被判成错误告警，先关掉再检测状态（issue #88）
+                await this.bot.browser.utils.dismissCookieConsent(page).catch(() => {})
 
                 const state = await this.detectCurrentState(page)
                 this.bot.logger.debug(this.bot.isMobile, 'LOGIN', `当前状态: ${state}`)
@@ -499,6 +511,13 @@ export class Login {
                 }
                 if (!errorMsg) {
                     this.bot.logger.warn(this.bot.isMobile, 'LOGIN', '告警容器无文本，视为瞬时状态，稍后重新检测')
+                    await this.bot.utils.wait(2000)
+                    return true
+                }
+                // Cookie同意横幅关不掉时也在这里兜底：不当账号错误，点掉或继续等待（issue #88）
+                if (isCookieConsentBannerText(errorMsg)) {
+                    this.bot.logger.warn(this.bot.isMobile, 'LOGIN', '告警文本为Cookie同意横幅，尝试关闭后继续登录')
+                    await this.bot.browser.utils.dismissCookieConsent(page).catch(() => {})
                     await this.bot.utils.wait(2000)
                     return true
                 }

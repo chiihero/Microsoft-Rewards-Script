@@ -80,6 +80,73 @@ export default class BrowserUtils {
         }
     }
 
+    // Cookie同意横幅（issue #88）- 登录页也会弹出，带role=alert，不关掉会被当成登录错误
+    async dismissCookieConsent(page: Page, waitMs = 0): Promise<boolean> {
+        const banners = page.locator(
+            '#wcpConsentBannerCtrl:visible, #bnp_overlay_wrapper:visible, #bnp_container:visible'
+        )
+        try {
+            if (waitMs > 0) {
+                await banners
+                    .first()
+                    .waitFor({ state: 'visible', timeout: waitMs })
+                    .catch(() => {})
+            }
+
+            for (let attempt = 0; attempt < 2; attempt++) {
+                const banner = banners.first()
+                if (!(await banner.isVisible().catch(() => false))) return true
+
+                // 优先点「拒绝」（仅拒绝可选Cookie），点不掉再点「接受」
+                const rejectSelector = '#bnp_btn_reject, button[aria-label*="Reject" i]'
+                const acceptSelector = '#bnp_btn_accept, button[aria-label*="Accept" i]'
+                const rejected = await banner
+                    .locator(rejectSelector)
+                    .first()
+                    .isVisible()
+                    .catch(() => false)
+                const accepted = await banner
+                    .locator(acceptSelector)
+                    .first()
+                    .isVisible()
+                    .catch(() => false)
+                const target = rejected
+                    ? rejectSelector
+                    : accepted
+                      ? acceptSelector
+                      : '#wcpConsentBannerCtrl button, #bnp_container button, #bnp_overlay_wrapper button'
+
+                await this.ghostClick(page, target)
+                const dismissed = await banner
+                    .waitFor({ state: 'hidden', timeout: 2000 })
+                    .then(() => true)
+                    .catch(() => false)
+                if (dismissed) {
+                    this.bot.logger.debug(
+                        this.bot.isMobile,
+                        'DISMISS-COOKIE-CONSENT',
+                        `已关闭Cookie同意横幅 (${rejected ? '拒绝' : '接受'})`
+                    )
+                    return true
+                }
+                if (page.isClosed()) return false
+            }
+
+            this.bot.logger.warn(
+                this.bot.isMobile,
+                'DISMISS-COOKIE-CONSENT',
+                'Cookie同意横幅两次尝试后仍可见，页面控件可能被遮挡'
+            )
+        } catch (error) {
+            this.bot.logger.warn(
+                this.bot.isMobile,
+                'DISMISS-COOKIE-CONSENT',
+                `关闭Cookie同意横幅失败: ${error instanceof Error ? error.message : String(error)}`
+            )
+        }
+        return false
+    }
+
     async getLatestTab(page: Page): Promise<Page> {
         try {
             const browser: BrowserContext = page.context()
