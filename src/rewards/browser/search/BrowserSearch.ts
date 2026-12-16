@@ -487,7 +487,11 @@ class PointsTracker implements SearchTracker {
 
     /** 是否因为 humanize 目标比例主动收工（与「额度打满」区分，用于完成状态判定） */
     targetReached(): boolean {
-        return this.targetRemaining > 0 && this.missing.available !== false && this.missing.totalPoints <= this.targetRemaining
+        return (
+            this.targetRemaining > 0 &&
+            this.missing.available !== false &&
+            this.missing.totalPoints <= this.targetRemaining
+        )
     }
 
     quotaComplete(): boolean {

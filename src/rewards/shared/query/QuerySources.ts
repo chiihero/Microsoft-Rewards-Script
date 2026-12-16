@@ -440,9 +440,7 @@ export class QuerySources {
                 throw error
             }
             const body = response.data as
-                | { code?: unknown; msg?: unknown; data?: { title?: unknown }[] }
-                | null
-                | undefined
+                { code?: unknown; msg?: unknown; data?: { title?: unknown }[] } | null | undefined
             const code = body?.code
             const message = typeof body?.msg === 'string' ? body.msg : ''
             // HTTP 非 2xx 已在 request() 内抛错，这里只处理 200 + 业务 code 的限流

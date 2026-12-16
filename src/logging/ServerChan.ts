@@ -5,11 +5,7 @@ import { createNotificationQueue, enqueueNotification, flushQueue } from './Queu
 
 const serverChanQueue = createNotificationQueue()
 
-export async function sendServerChan(
-    config: WebhookServerChanConfig,
-    content: string,
-    level: LogLevel
-): Promise<void> {
+export async function sendServerChan(config: WebhookServerChanConfig, content: string, level: LogLevel): Promise<void> {
     if (!config?.sendKey) return
 
     const request: HttpRequestConfig = {

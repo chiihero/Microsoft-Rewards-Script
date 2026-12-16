@@ -134,18 +134,30 @@ const SEGMENT_RULES: Array<[RegExp, string]> = [
     [/^Search measurement unavailable$/i, '搜索积分测量不可用'],
     [/^Search session error$/i, '搜索会话出错'],
     [/^Search target ratio active$/i, '拟人化目标比例生效'],
-    [/^Bing search tab crashed; a fresh tab is required before continuing$/i, 'Bing 搜索标签页崩溃，需要新标签页才能继续'],
+    [
+        /^Bing search tab crashed; a fresh tab is required before continuing$/i,
+        'Bing 搜索标签页崩溃，需要新标签页才能继续'
+    ],
     [/^Replaced crashed Bing tab; continuing searches$/i, '已替换崩溃的 Bing 标签页，继续搜索'],
     [/^Search-result tab crashed; skipping optional visit$/i, '搜索结果标签页崩溃，跳过可选访问'],
-    [/^No search points reported, but runOnZeroPoints is enabled, searching anyway$/i, '未读取到搜索积分，但已启用零积分运行，仍继续搜索'],
-    [/^No search points to earn, skipping \(runOnZeroPoints is disabled\)$/i, '没有可赚取的搜索积分，跳过（未启用零积分运行）'],
+    [
+        /^No search points reported, but runOnZeroPoints is enabled, searching anyway$/i,
+        '未读取到搜索积分，但已启用零积分运行，仍继续搜索'
+    ],
+    [
+        /^No search points to earn, skipping \(runOnZeroPoints is disabled\)$/i,
+        '没有可赚取的搜索积分，跳过（未启用零积分运行）'
+    ],
     [/^Skipped optional result visit$/i, '跳过可选结果页访问'],
     [/^Skipped optional results scroll$/i, '跳过可选结果页滚动'],
     [/^Optional result click failed$/i, '可选结果点击失败'],
     [/^Searching$/i, '搜索中'],
 
     // 汇总
-    [/^activities: (\d+) completed, (\d+) incomplete, (\d+) unavailable, (\d+) not applicable$/i, '活动汇总：完成 $1，未完成 $2，不可用 $3，不适用 $4'],
+    [
+        /^activities: (\d+) completed, (\d+) incomplete, (\d+) unavailable, (\d+) not applicable$/i,
+        '活动汇总：完成 $1，未完成 $2，不可用 $3，不适用 $4'
+    ],
 
     // 签到
     [/^Daily Check-In absent from iOS baseline; point baseline is unknown$/i, 'iOS 基线中缺少每日签到，积分基线未知'],
@@ -156,7 +168,10 @@ const SEGMENT_RULES: Array<[RegExp, string]> = [
 
     // 移动端
     [/^Mobile opened for:\s*(.*)$/i, '已为账户打开移动端：$1'],
-    [/^Mobile skipped: no remaining tasks, mobile searches or app work$/i, '跳过移动端：没有剩余任务、移动搜索或 App 工作'],
+    [
+        /^Mobile skipped: no remaining tasks, mobile searches or app work$/i,
+        '跳过移动端：没有剩余任务、移动搜索或 App 工作'
+    ],
 
     // 登录
     [/^Accepting KMSI prompt$/i, '接受“保持登录”提示'],
@@ -183,7 +198,10 @@ const SEGMENT_RULES: Array<[RegExp, string]> = [
     [/^Falling back to interactive email verification$/i, '回退到交互式邮箱验证'],
     [/^Handling passwordless authentication$/i, '处理免密码登录'],
     [/^Initiating recovery email handler$/i, '启动备用邮箱登录'],
-    [/^No supported non-interactive sign-in method is available; email-code fallback requires interactive input$/i, '没有可用的非交互登录方式，邮箱验证码回退需要人工输入'],
+    [
+        /^No supported non-interactive sign-in method is available; email-code fallback requires interactive input$/i,
+        '没有可用的非交互登录方式，邮箱验证码回退需要人工输入'
+    ],
     [/^chromewebdata error detected, attempting recovery$/i, '检测到页面数据错误，尝试恢复']
 ]
 
@@ -225,10 +243,7 @@ export function translateLogText(text: string, language: LogLanguage = 'en'): st
     const cached = cache.get(text)
     if (cached !== undefined) return cached
 
-    const translated = text
-        .split(' | ')
-        .map(translateSegment)
-        .join(' | ')
+    const translated = text.split(' | ').map(translateSegment).join(' | ')
 
     if (cache.size < CACHE_LIMIT) cache.set(text, translated)
     return translated

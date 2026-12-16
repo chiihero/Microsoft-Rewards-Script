@@ -149,4 +149,3 @@ export function markAccountCompleted(email: string, now = new Date()): void {
         // 状态文件写入失败不影响主流程
     }
 }
-
