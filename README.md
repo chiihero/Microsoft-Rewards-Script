@@ -1,6 +1,6 @@
 <div align="center">
 
-# 微软奖励脚本（V4-china）
+# 微软奖励脚本（V4-cn）
 
 [![Version](https://img.shields.io/badge/version-4.3.2.4-blue.svg)](./package.json)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](./LICENSE)
@@ -16,7 +16,7 @@
 
 > ℹ️ **分支选择建议**
 >
-> - **`V4-china` 分支（本分支，默认主力）**：v4 新架构 + 国内本地化，搜索、活动、签到、Read-to-Earn、微信推送（PushPlus / ClawBot）等核心功能实测稳定运行中，**新用户直接用这个**。
+> - **`V4-cn` 分支（本分支，默认主力）**：v4 新架构 + 国内本地化，搜索、活动、签到、Read-to-Earn、微信推送（PushPlus / ClawBot）等核心功能实测稳定运行中，**新用户直接用这个**。
 > - **`v3` 分支（旧版存档）**：v3 老架构，仅建议还在用旧版 Bing Rewards 面板、或 v3 老配置不想迁移的用户继续使用。
 >
 > 两分支配置文件结构不同，**互不兼容**；本分支账号改用 `.env` 环境变量配置（不再使用 `accounts.json`），从 v3 迁移请按本文档重新配置 `.env` / `config.json`。
@@ -117,7 +117,7 @@
 1. 下载或克隆源代码：
 
     ```bash
-    git clone -b V4-china https://github.com/chiihero/Microsoft-Rewards-Script.git
+    git clone -b V4-cn https://github.com/chiihero/Microsoft-Rewards-Script.git
     ```
 
     > 国内无法直连 GitHub 时可用镜像加速：在 URL 前加 `https://gh-proxy.com/`，或在本仓库页面 "Code → Download ZIP" 下载。
@@ -259,7 +259,7 @@ services:
         image: ghcr.io/chiihero/microsoft-rewards-script:4
 ```
 
-- **版本 tag**：与 Release 版本号一致（去掉开头的 `v`，如 Release `v4.3.8` → `:4.3.8`）；另有跟随 v4 最新稳定版的主版本 tag `:4` 和 `:latest`，两者都指向当前推荐的 V4-china 镜像
+- **版本 tag**：与 Release 版本号一致（去掉开头的 `v`，如 Release `v4.3.8` → `:4.3.8`）；另有跟随 v4 最新稳定版的主版本 tag `:4` 和 `:latest`，两者都指向当前推荐的 V4-cn 镜像
 - `.env` 账号、`environment` 覆盖、数据持久化等配置与上方本地构建方式完全相同（见步骤 1、2、4）
 - 启动 / 升级：
 
@@ -443,7 +443,7 @@ docker compose pull && docker compose up -d   # 升级：拉取新版本镜像�
 </details>
 
 <details>
-<summary><b>🧬 Humanize / 拟人化运行策略（V4-china 特有，默认关闭）</b></summary>
+<summary><b>🧬 Humanize / 拟人化运行策略（V4-cn 特有，默认关闭）</b></summary>
 
 降低风控特征的运行策略集合。`humanize.enabled=false`（默认）时以下全部不生效，行为与原版一致。
 
@@ -507,7 +507,7 @@ docker compose pull && docker compose up -d   # 升级：拉取新版本镜像�
 > 运行结束的中文积分摘要会一次性推送（不逐条推日志）。
 
 <details>
-<summary><b>🤖 微信 ClawBot 推送（V4-china 特有）</b></summary>
+<summary><b>🤖 微信 ClawBot 推送（V4-cn 特有）</b></summary>
 
 > ⚠️ **不推荐使用**：ClawBot 登录凭证约一天就过期，每天都要重新扫码，后期会下线该渠道。微信推送建议改用 **PushPlus** 或 **Server酱**（配置见上方表格）。
 
@@ -642,7 +642,7 @@ gmya.net 免费档对连续请求有频率限制。解决方法：
 
 ## 📜 同步与致谢
 
-本项目 fork 自 [TheNetsky/Microsoft-Rewards-Script](https://github.com/TheNetsky/Microsoft-Rewards-Script)，`V4-china` 分支基于上游 **v4 分支**（新版 dashboard 架构）做国内本地化：
+本项目 fork 自 [TheNetsky/Microsoft-Rewards-Script](https://github.com/TheNetsky/Microsoft-Rewards-Script)，`V4-cn` 分支基于上游 **v4 分支**（新版 dashboard 架构）做国内本地化：
 
 - 中国热搜查询源（gmya.net 聚合百度/头条/抖音/微博/知乎，多源随机 + 限流退避 + appkey 解限流）
 - PushPlus / 微信 ClawBot 微信推送渠道
@@ -659,7 +659,7 @@ gmya.net 免费档对连续请求有频率限制。解决方法：
 | 项目         | 信息                                                                                                      |
 | ------------ | --------------------------------------------------------------------------------------------------------- |
 | 上游仓库     | [TheNetsky/Microsoft-Rewards-Script](https://github.com/TheNetsky/Microsoft-Rewards-Script)（v4 分支）    |
-| 本仓库       | [chiihero/Microsoft-Rewards-Script](https://github.com/chiihero/Microsoft-Rewards-Script) `V4-china` 分支 |
+| 本仓库       | [chiihero/Microsoft-Rewards-Script](https://github.com/chiihero/Microsoft-Rewards-Script) `V4-cn` 分支 |
 | 当前版本     | 4.3.2.4                                                                                                   |
 | 最后同步上游 | 2026-09-29                                                                                                |
 

@@ -1,4 +1,4 @@
-# V4-china 问题跟踪
+# V4-cn 问题跟踪
 
 > 建立时间：2026-11-19
 > 跟踪范围：GitHub issue / PR、123.4 生产部署、v5 同步
@@ -206,9 +206,9 @@ activity.p=0 | isDuplicate=false | responseBalance=15622 | state=unknown
 
 ### 发布与部署（2026-11-20）
 
-- `V4-china` 已推送到 origin（当前 `ddcc16b`），标签 `v4.3.4` → `6221c18` 已推送。
+- `V4-cn` 已推送到 origin（当前 `ddcc16b`），标签 `v4.3.4` → `6221c18` 已推送。
 - GitHub Release 已发布：`v4.3.4`，说明中记录了根因、实测数据和已知限制。
-- **已部署到 123.4**（00:53）：源码以 `git archive V4-china` 覆盖部署目录的 `src/` 与 `scripts/`，保留 `config/`、`sessions/`、`.env`、`compose.yaml`。
+- **已部署到 123.4**（00:53）：源码以 `git archive V4-cn` 覆盖部署目录的 `src/` 与 `scripts/`，保留 `config/`、`sessions/`、`.env`、`compose.yaml`。
   - 新镜像 tag：`microsoft-rewards-script:china-4.3.4`；旧镜像保留为 `china-20261103` 可回滚
   - 部署目录备份：`/data/1panel/docker/compose/microsoft-rewards-script.bak-20261120`
   - 启动日志确认：`启动微软奖励脚本 | v4.3.4 | 账户数: 1`，会话恢复 83 个 Cookie

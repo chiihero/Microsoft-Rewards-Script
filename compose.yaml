@@ -1,6 +1,6 @@
 services:
     microsoft-rewards-script:
-        # 本地构建本项目代码（V4-china 国内适配版）。
+        # 本地构建本项目代码（V4-cn 国内适配版）。
         # ghcr.io/thenetsky/... 是原作者 TheNetsky 的官方镜像，跑的是原版代码，
         # 不含本项目的国内适配（中国热搜 / PushPlus 等）。
         build: .
@@ -52,7 +52,7 @@ services:
             #CONFIG_PROXY_IGNORE_CERTIFICATE_ERRORS: 'false'
             #... add additional configuration overrides as needed
 
-            # ── 国内特性（V4-china）──────────────────────────────────
+            # ── 国内特性（V4-cn）──────────────────────────────────
             # 查询源：中国热搜(gmya.net) + 本地词兜底；国内推荐，无需代理
             #CONFIG_SEARCH_QUERY_ENGINES: 'china,local'
             # gmya.net appkey，填入解除免费档限流（留空走免费档，有频率限制）
