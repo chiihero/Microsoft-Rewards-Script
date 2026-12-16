@@ -1,26 +1,26 @@
-# Setup and usage
+# 安装与使用
 
-[Overview](../README.md) · [Control API](control-api.md)
+[概览](../README.md) · [Control API](control-api.md)
 
-## Contents
+## 目录
 
-- [Quick setup](#local-setup): local Node.js, [Nix](#nix) or [Docker](#docker).
-- [Account setup and login sessions](#accounts-and-sessions).
-- [Configuration examples](#configuration-examples) and [settings reference](#settings-reference).
-- [Commands](#commands) and [updating/troubleshooting](#updating-and-troubleshooting).
+- [快速安装](#快速安装)：本地 Node.js、[Nix](#nix) 或 [Docker](#docker)。
+- [账号设置与登录会话](#账号与会话)。
+- [配置示例](#配置示例)和[设置参考](#设置参考)。
+- [命令](#命令)与[更新与故障排查](#更新与故障排查)。
 
-## Local setup
+## 快速安装
 
-1. Install **Node.js 24+**.
-2. Extract the source ZIP, or clone the project:
+1. 安装 **Node.js 24+**。
+2. 解压源码 ZIP，或克隆项目：
 
 ```bash
-git clone --branch v5 https://github.com/TheNetsky/Microsoft-Rewards-Script.git
+git clone --branch v5-cn https://github.com/chiihero/Microsoft-Rewards-Script.git
 cd Microsoft-Rewards-Script
 ```
 
-3. Copy `env.example` to `.env` and enter your accounts.
-4. Install dependencies, Chromium and the compiled runtime:
+3. 将 `env.example` 复制为 `.env` 并填入你的账号。
+4. 安装依赖、Chromium 和编译后的运行时：
 
 ```bash
 npm ci
@@ -29,83 +29,77 @@ npm run build
 node dist/config/ConfigSync.js sync --patch
 ```
 
-5. Edit `config.json`; use a [configuration example](#configuration-examples) if helpful.
-6. Start the bot:
+5. 编辑 `config.json`；如有需要可参考[配置示例](#配置示例)。
+6. 启动机器人：
 
 ```bash
 npm start
 ```
 
-- Config sync creates a missing config or adds missing defaults; existing values stay in place.
-- You may rename `config.example.json` to `config.json` for manual setup. It is only a template and can be absent.
-- Linux dependency install: `npx patchright install --with-deps chromium`.
-- A visible browser needs a graphical desktop. Linux without a display runs headlessly.
+- 配置同步会创建缺失的配置或补充缺失的默认值；已有值保持不变。
+- 手动配置时可以将 `config.example.json` 重命名为 `config.json`。它只是一个模板，可以不存在。
+- Linux 安装依赖：`npx patchright install --with-deps chromium`。
+- 可见浏览器需要图形桌面。无显示环境的 Linux 将以无头模式运行。
 
 ### Nix
 
-Enable Nix flakes and run commands from the project directory.
+启用 Nix flakes，并在项目目录中运行命令。
 
-1. Copy `env.example` to `.env` and add your accounts.
-2. Keep your existing `config.json`, or use a [configuration example](#configuration-examples) below.
-3. Run the launcher; a separate Node.js installation is unnecessary.
+1. 将 `env.example` 复制为 `.env` 并添加你的账号。
+2. 保留现有的 `config.json`，或使用下方的[配置示例](#配置示例)。
+3. 运行启动脚本；无需单独安装 Node.js。
 
-| Command                                                                 | Starts                                  |
-| ----------------------------------------------------------------------- | --------------------------------------- |
-| `bash scripts/nix/run.sh`                                               | Rewards bot, using the configured mode. |
-| `bash scripts/nix/run.sh api`                                           | Control API.                            |
-| `bash scripts/nix/run.sh manual-login user@example.com --platform both` | Interactive sign-in.                    |
+| 命令                                                                    | 启动内容                           |
+| ----------------------------------------------------------------------- | ---------------------------------- |
+| `bash scripts/nix/run.sh`                                               | Rewards 机器人，使用已配置的模式。 |
+| `bash scripts/nix/run.sh api`                                           | Control API。                      |
+| `bash scripts/nix/run.sh manual-login user@example.com --platform both` | 交互式登录。                       |
 
-The launcher installs pinned dependencies and Chromium, then builds. It supplies Chromium libraries on Linux; macOS uses the native runtime.
+启动脚本会安装锁定版本的依赖和 Chromium，然后进行构建。它在 Linux 上提供 Chromium 所需的库；macOS 使用原生运行时。
 
 ## Docker
 
-1. Copy `env.example` to `.env` and add your accounts.
-2. Edit the existing service in `compose.yaml`.
-3. Start it:
+1. 将 `env.example` 复制为 `.env` 并添加你的账号。
+2. 编辑 `compose.yaml` 中已有的服务。
+3. 启动：
 
 ```bash
 docker compose up -d --build
 docker compose logs -f
 ```
 
-| Option in Compose `environment` | Example            | Meaning                                                |
-| ------------------------------- | ------------------ | ------------------------------------------------------ |
-| `TZ`                            | `Europe/Amsterdam` | Scheduler timezone.                                    |
-| `CRON_SCHEDULE`                 | `0 7 * * *`        | Run daily at 07:00.                                    |
-| `RUN_ON_START`                  | `false`            | Run immediately when the container starts.             |
-| `SKIP_RANDOM_SLEEP`             | `false`            | Skip the random delay before scheduled runs when true. |
-| `MIN_SLEEP_MINUTES`             | `5` (default)      | Minimum scheduled-run delay.                           |
-| `MAX_SLEEP_MINUTES`             | `50` (default)     | Maximum scheduled-run delay.                           |
-| `STUCK_PROCESS_TIMEOUT_HOURS`   | `8` (default)      | Timeout for an existing process.                       |
-| `CONFIG_REWARDS_MODE`           | `browser`          | Rewards task transport: `browser` or `api`.            |
-| `API_MODE`                      | `true`             | Enable the Control API alongside the scheduler.        |
-| `CONFIG_AUTO_SYNC`              | `true`             | Add missing config defaults at startup.                |
+| Compose `environment` 中的选项 | 示例               | 含义                                   |
+| ------------------------------ | ------------------ | -------------------------------------- |
+| `TZ`                           | `Europe/Amsterdam` | 调度器时区。                           |
+| `CRON_SCHEDULE`                | `0 7 * * *`        | 每天 07:00 运行。                      |
+| `RUN_ON_START`                 | `false`            | 容器启动时立即运行。                   |
+| `SKIP_RANDOM_SLEEP`            | `false`            | 为 true 时跳过计划运行前的随机延迟。   |
+| `MIN_SLEEP_MINUTES`            | `5`（默认）        | 计划运行延迟的最小值。                 |
+| `MAX_SLEEP_MINUTES`            | `50`（默认）       | 计划运行延迟的最大值。                 |
+| `STUCK_PROCESS_TIMEOUT_HOURS`  | `8`（默认）        | 已有进程的超时时间。                   |
+| `CONFIG_REWARDS_MODE`          | `browser`          | Rewards 任务通道：`browser` 或 `api`。 |
+| `API_MODE`                     | `true`             | 在调度器之外同时启用 Control API。     |
+| `CONFIG_AUTO_SYNC`             | `true`             | 启动时补充缺失的配置默认值。           |
 
-- Docker runs headlessly in both rewards modes.
-- Settings live at **`config/config.json` on the host**.
-- First startup creates that file from built-in defaults.
-- To reuse a local config, place it at `config/config.json` before starting.
-- Keep the supplied `config`, `sessions` and `diagnostics` volume mounts.
-- Saved schedules override `CRON_SCHEDULE`; see [API scheduling](control-api.md#scheduling).
-- For manual API-only runs, disable the saved schedule, set `RUN_ON_START=false` and clear `CRON_SCHEDULE`.
+- Docker 在两种 rewards 模式下均以无头模式运行。
+- 配置文件位于**宿主机的 `config/config.json`**。
+- 首次启动时会根据内置默认值创建该文件。
+- 要复用本地配置，请在启动前将其放到 `config/config.json`。
+- 保留随附的 `config`、`sessions` 和 `diagnostics` 卷挂载。
+- 已保存的计划会覆盖 `CRON_SCHEDULE`；参见 [API 调度](control-api.md#定时调度)。
+- 若要手动进行仅 API 的运行，请禁用已保存的计划，设置 `RUN_ON_START=false` 并清空 `CRON_SCHEDULE`。
 
-Connect a dashboard using the [Docker API setup](control-api.md#docker).
+使用 [Docker API 设置](control-api.md#docker)连接控制面板。
 
-To use a published v5 image, replace the service's `build:` block and `image:` with:
+> [compose.yaml](../compose.yaml) 默认 `build: .` 从当前源码构建镜像（`microsoft-rewards-script:${IMAGE_TAG:-china-v5}`）。**不要**换成 `ghcr.io/thenetsky/microsoft-rewards-script:5`：那是上游原版镜像，不包含本分支的国内适配。本分支目前只使用本地构建，不提供预构建镜像。
 
-```yaml
-image: ghcr.io/thenetsky/microsoft-rewards-script:5
-```
+## 账号与会话
 
-Then use `docker compose pull` and `docker compose up -d`. Pin an exact `5.x.y`
-
-## Accounts and sessions
-
-Add one numbered block per account in `.env`:
+在 `.env` 中为每个账号添加一个编号块：
 
 ```dotenv
 ACCOUNT_1_EMAIL=user@example.com
-# Omit the password for passwordless/Authenticator sign-in.
+# 使用无密码/Authenticator 登录时省略密码。
 #ACCOUNT_1_PASSWORD=your-password
 ACCOUNT_1_LANG_CODE=en
 ACCOUNT_1_GEO_LOCALE=NL
@@ -114,71 +108,71 @@ ACCOUNT_2_EMAIL=another@example.com
 #ACCOUNT_2_PASSWORD=another-password
 ```
 
-- Repeat with `ACCOUNT_3_*`, `ACCOUNT_4_*`, etc.
-- Gaps in slot numbers are allowed.
-- Accounts are selected in slot order; `clusters` controls concurrency.
-- Keep `.env` and saved sessions private.
+- 使用 `ACCOUNT_3_*`、`ACCOUNT_4_*` 等继续添加。
+- 允许槽位编号不连续。
+- 账号按槽位顺序选取；`clusters` 控制并发数。
+- 请妥善保管 `.env` 和已保存的会话，不要泄露。
 
-### Account options
+### 账号选项
 
-Replace `N` with the account slot number.
+将 `N` 替换为账号槽位编号。
 
-| Environment variable                 | Default  | Purpose                                          |
-| ------------------------------------ | -------- | ------------------------------------------------ |
-| `ACCOUNT_N_EMAIL`                    | Required | Microsoft account email.                         |
-| `ACCOUNT_N_PASSWORD`                 | Empty    | Password; optional for passwordless sign-in.     |
-| `ACCOUNT_N_TOTP_SECRET`              | Unset    | Authenticator TOTP secret, when used.            |
-| `ACCOUNT_N_RECOVERY_EMAIL`           | Empty    | Recovery email for supported verification flows. |
-| `ACCOUNT_N_LANG_CODE`                | `en`     | Browser language; examples: `nl`, `en`, `pt-BR`. |
-| `ACCOUNT_N_GEO_LOCALE`               | `auto`   | Account country; examples: `NL`, `US`.           |
-| `ACCOUNT_N_SAVE_FINGERPRINT_DESKTOP` | `true`   | Reuse the saved desktop browser identity.        |
-| `ACCOUNT_N_SAVE_FINGERPRINT_MOBILE`  | `true`   | Reuse the saved mobile browser identity.         |
-| `ACCOUNT_N_PROXY_URL`                | Empty    | Browser proxy URL.                               |
-| `ACCOUNT_N_PROXY_PORT`               | `0`      | Separate proxy port when needed.                 |
-| `ACCOUNT_N_PROXY_USERNAME`           | Empty    | HTTP/HTTPS proxy username.                       |
-| `ACCOUNT_N_PROXY_PASSWORD`           | Empty    | HTTP/HTTPS proxy password.                       |
-| `ACCOUNT_N_PROXY_HTTP`               | `false`  | Also proxy supported HTTP requests.              |
+| 环境变量                             | 默认值  | 用途                                    |
+| ------------------------------------ | ------- | --------------------------------------- |
+| `ACCOUNT_N_EMAIL`                    | 必填    | Microsoft 账号邮箱。                    |
+| `ACCOUNT_N_PASSWORD`                 | 空      | 密码；无密码登录时可省略。              |
+| `ACCOUNT_N_TOTP_SECRET`              | 未设置  | 使用 Authenticator 时的 TOTP 密钥。     |
+| `ACCOUNT_N_RECOVERY_EMAIL`           | 空      | 用于受支持的验证流程的恢复邮箱。        |
+| `ACCOUNT_N_LANG_CODE`                | `en`    | 浏览器语言；示例：`nl`、`en`、`pt-BR`。 |
+| `ACCOUNT_N_GEO_LOCALE`               | `auto`  | 账号所在国家/地区；示例：`NL`、`US`。   |
+| `ACCOUNT_N_SAVE_FINGERPRINT_DESKTOP` | `true`  | 复用已保存的桌面端浏览器身份。          |
+| `ACCOUNT_N_SAVE_FINGERPRINT_MOBILE`  | `true`  | 复用已保存的移动端浏览器身份。          |
+| `ACCOUNT_N_PROXY_URL`                | 空      | 浏览器代理 URL。                        |
+| `ACCOUNT_N_PROXY_PORT`               | `0`     | 需要时单独指定代理端口。                |
+| `ACCOUNT_N_PROXY_USERNAME`           | 空      | HTTP/HTTPS 代理用户名。                 |
+| `ACCOUNT_N_PROXY_PASSWORD`           | 空      | HTTP/HTTPS 代理密码。                   |
+| `ACCOUNT_N_PROXY_HTTP`               | `false` | 同时代理受支持的 HTTP 请求。            |
 
-- `auto` caches the Microsoft profile country once available.
-- Browser language applies to new tabs, popups and manual sessions; site language settings can take precedence.
-- Query language is separate: `useAccountLocale=true` derives it from the account country.
-- The browser supplies the rewards runtime timezone; Docker scheduling uses `TZ`.
-- HTTP, HTTPS and unauthenticated SOCKS proxies are supported.
+- `auto` 会在 Microsoft 配置文件的国家/地区可用后将其缓存。
+- 浏览器语言适用于新标签页、弹窗和手动会话；网站的语言设置可能优先生效。
+- 查询语言是单独设置的：`useAccountLocale=true` 会根据账号所在国家/地区推导。
+- 浏览器为 rewards 运行时提供时区；Docker 调度使用 `TZ`。
+- 支持 HTTP、HTTPS 及无需认证的 SOCKS 代理。
 
-### Sign in without reward tasks
+### 仅登录而不执行任务
 
-**Through the API:** [Regenerate sessions](control-api.md#regenerate-sessions) for all accounts or one slot.
+**通过 API：**为所有账号或单个槽位[重新生成会话](control-api.md#重新生成会话)。
 
-**On a graphical desktop:**
+**在图形桌面上：**
 
 ```bash
 npm run manual-login -- user@example.com --platform both --fresh
 ```
 
-1. Complete sign-in in each browser.
-2. Wait for the saved-session message.
-3. The browser closes automatically after verification.
+1. 在每个浏览器中完成登录。
+2. 等待会话已保存的提示消息。
+3. 验证完成后浏览器会自动关闭。
 
-| Option               | Behavior                                   |
-| -------------------- | ------------------------------------------ |
-| `--platform desktop` | Desktop session only.                      |
-| `--platform mobile`  | Mobile session only; manual-login default. |
-| `--platform both`    | Both sessions, one at a time.              |
-| `--fresh`            | Ignore saved cookies while signing in.     |
+| 选项                 | 行为                                  |
+| -------------------- | ------------------------------------- |
+| `--platform desktop` | 仅桌面端会话。                        |
+| `--platform mobile`  | 仅移动端会话；manual-login 的默认值。 |
+| `--platform both`    | 两种会话，逐个进行。                  |
+| `--fresh`            | 登录时忽略已保存的 cookie。           |
 
-- Failed verification or cancellation preserves existing saved sessions.
-- Automated runs reuse compatible sessions and sign in again when needed.
-- API-mode browsers close before reward tasks run.
-- Background API/Docker jobs cannot prompt for email codes through stdin; use manual login for that interaction.
-- Stop active runs before deleting sessions.
+- 验证失败或取消会保留现有的已保存会话。
+- 自动化运行会复用兼容的会话，并在需要时重新登录。
+- API 模式的浏览器会在执行 rewards 任务前关闭。
+- 后台 API/Docker 任务无法通过 stdin 提示输入邮件验证码；此类交互请使用手动登录。
+- 删除会话前请先停止正在运行的任务。
 
-## Configuration examples
+## 配置示例
 
-Copy the listed values into the matching fields in `config.json`. Keep other settings and sibling fields in nested objects.
+将列出的值复制到 `config.json` 中对应的字段。在嵌套对象中保留其他设置和同级字段。
 
-For a new `config.json`, a snippet can be the whole starting file. Missing settings use built-in defaults.
+对于新建的 `config.json`，代码片段可以作为整个起始文件。缺失的设置使用内置默认值。
 
-### Browser, sequential sessions
+### 浏览器模式，顺序会话
 
 ```json
 {
@@ -192,7 +186,7 @@ For a new `config.json`, a snippet can be the whole starting file. Missing setti
 }
 ```
 
-### API, sequential sessions
+### API 模式，顺序会话
 
 ```json
 {
@@ -206,9 +200,9 @@ For a new `config.json`, a snippet can be the whole starting file. Missing setti
 }
 ```
 
-### Activities only
+### 仅活动
 
-Disables regular, bonus and Explore search workers, Visual Search and optional search experiments.
+禁用常规、奖励和 Explore 搜索工作器、Visual Search 以及可选的搜索实验。
 
 ```json
 {
@@ -236,9 +230,9 @@ Disables regular, bonus and Explore search workers, Visual Search and optional s
 }
 ```
 
-### Longer pauses
+### 更长的暂停
 
-Combine with either rewards mode.
+可与任意一种 rewards 模式组合使用。
 
 ```json
 {
@@ -251,212 +245,209 @@ Combine with either rewards mode.
 }
 ```
 
-## Settings reference
+## 设置参考
 
-Defaults below come from the built-in configuration. Environment columns work in `.env` or Compose `environment:`.
+以下默认值来自内置配置。环境变量列可在 `.env` 或 Compose 的 `environment:` 中使用。
 
-- Edit `config.json`; changes apply to the **next run**.
-- Durations accept strings such as `"30sec"` or numbers in milliseconds.
-- Delay `max` must be at least `min`.
-- Missing/invalid settings fall back with a warning; malformed JSON must be fixed.
+- 编辑 `config.json`；更改在**下一次运行**时生效。
+- 时长接受诸如 `"30sec"` 的字符串或以毫秒为单位的数字。
+- 延迟的 `max` 必须不小于 `min`。
+- 缺失/无效的设置会回退并给出警告；格式错误的 JSON 必须修复。
 
-### General
+### 通用设置
 
-| Setting                     | Default       | Purpose                                                   | Environment override                                    |
-| --------------------------- | ------------- | --------------------------------------------------------- | ------------------------------------------------------- |
-| `rewardsMode`               | `"browser"`   | Rendered controls or `"api"` HTTP tasks.                  | `CONFIG_REWARDS_MODE`                                   |
-| `sessionPath`               | `"sessions"`  | Saved-session directory.                                  | -                                                       |
-| `headless`                  | `false`       | Hide the browser window.                                  | `CONFIG_HEADLESS`                                       |
-| `clusters`                  | `1`           | Concurrent accounts; positive whole number.               | `CONFIG_CLUSTERS`                                       |
-| `accountDelay`              | `1min–3min`   | Gap between sequential accounts.                          | `CONFIG_ACCOUNT_DELAY_MIN` / `CONFIG_ACCOUNT_DELAY_MAX` |
-| `taskDelay`                 | `15sec–30sec` | Gap between individual reward tasks.                      | `CONFIG_TASK_DELAY_MIN` / `CONFIG_TASK_DELAY_MAX`       |
-| `globalTimeout`             | `"30sec"`     | Browser actions and account-data request budget.          | `CONFIG_GLOBAL_TIMEOUT`                                 |
-| `ensureStreakProtection`    | `true`        | Enable available streak protection.                       | `CONFIG_ENSURE_STREAK_PROTECTION`                       |
-| `autoClaimPunchcardRewards` | `false`       | Claim completed punchcard rewards automatically.          | `CONFIG_AUTO_CLAIM_PUNCHCARD_REWARDS`                   |
-| `continueOnBotWarning`      | `false`       | Allow continuing after an explicit Microsoft bot warning. | `CONFIG_CONTINUE_ON_BOT_WARNING`                        |
-| `skipNonPointTasks`         | `true`        | Skip activities with no advertised points.                | `CONFIG_SKIP_NON_POINT_TASKS`                           |
-| `searchOnBingLocalQueries`  | `false`       | Use bundled Explore on Bing queries.                      | `CONFIG_SEARCH_ON_BING_LOCAL`                           |
-| `debugLogs`                 | `false`       | Extra diagnostic output.                                  | `CONFIG_DEBUG_LOGS`                                     |
-| `errorDiagnostics`          | `false`       | Save available sanitized diagnostics.                     | `CONFIG_ERROR_DIAGNOSTICS`                              |
+| 设置                        | 默认值        | 用途                                          | 环境变量覆盖                                            |
+| --------------------------- | ------------- | --------------------------------------------- | ------------------------------------------------------- |
+| `rewardsMode`               | `"browser"`   | 渲染界面控件或 `"api"` HTTP 任务。            | `CONFIG_REWARDS_MODE`                                   |
+| `sessionPath`               | `"sessions"`  | 已保存会话的目录。                            | -                                                       |
+| `headless`                  | `false`       | 隐藏浏览器窗口。                              | `CONFIG_HEADLESS`                                       |
+| `clusters`                  | `1`           | 并发账号数；正整数。                          | `CONFIG_CLUSTERS`                                       |
+| `accountDelay`              | `1min–3min`   | 顺序执行的账号之间的间隔。                    | `CONFIG_ACCOUNT_DELAY_MIN` / `CONFIG_ACCOUNT_DELAY_MAX` |
+| `taskDelay`                 | `15sec–30sec` | 单个 rewards 任务之间的间隔。                 | `CONFIG_TASK_DELAY_MIN` / `CONFIG_TASK_DELAY_MAX`       |
+| `globalTimeout`             | `"30sec"`     | 浏览器操作和账号数据请求的时间预算。          | `CONFIG_GLOBAL_TIMEOUT`                                 |
+| `ensureStreakProtection`    | `true`        | 启用可用的连续记录保护。                      | `CONFIG_ENSURE_STREAK_PROTECTION`                       |
+| `autoClaimPunchcardRewards` | `false`       | 自动领取已完成的打卡卡奖励。                  | `CONFIG_AUTO_CLAIM_PUNCHCARD_REWARDS`                   |
+| `continueOnBotWarning`      | `false`       | 允许在收到 Microsoft 明确的机器人警告后继续。 | `CONFIG_CONTINUE_ON_BOT_WARNING`                        |
+| `skipNonPointTasks`         | `true`        | 跳过未标明积分的活动。                        | `CONFIG_SKIP_NON_POINT_TASKS`                           |
+| `searchOnBingLocalQueries`  | `false`       | 使用内置的 Explore on Bing 查询。             | `CONFIG_SEARCH_ON_BING_LOCAL`                           |
+| `debugLogs`                 | `false`       | 额外的诊断输出。                              | `CONFIG_DEBUG_LOGS`                                     |
+| `errorDiagnostics`          | `false`       | 保存可用的脱敏诊断信息。                      | `CONFIG_ERROR_DIAGNOSTICS`                              |
 
-Streak protection is checked once per account over the API in both modes. If it cannot be enabled
-or verified, including when no protection days remain, a warning is recorded and other tasks continue.
+两种模式下都会通过 API 为每个账号检查一次连续记录保护。如果无法启用或验证（包括已无保护天数的情况），会记录一条警告，其他任务继续执行。
 
-**Task pacing**
+**任务节奏**
 
-- Each Daily Set item gets its own `taskDelay`.
-- The gap also applies across promotions, punchcard steps and app tasks.
-- Failed tasks keep the gap; skipped tasks add no new gap.
-- Parallel desktop/mobile work keeps separate pacing.
-- Set both delay bounds to `0` to disable task spacing.
-- Searches and article reads use their own delays below.
+- 每日任务集的每一项都有各自的 `taskDelay`。
+- 该间隔同样适用于促销、打卡卡步骤和应用任务之间。
+- 失败的任务保留间隔；跳过的任务不增加新的间隔。
+- 并行的桌面端/移动端工作保持各自的节奏。
+- 将两个延迟边界都设为 `0` 可禁用任务间隔。
+- 搜索和文章阅读使用下方各自的延迟。
 
-### Workers
+### 工作器
 
-Set these fields inside `workers`. Enabled workers run when supported by the account.
+在 `workers` 内设置这些字段。启用的工作器会在账号支持时运行。
 
-| Worker                 | Default | Activity                       | Environment override                 |
-| ---------------------- | ------- | ------------------------------ | ------------------------------------ |
-| `doDailySet`           | `true`  | Daily Set items.               | `CONFIG_WORKER_DAILY_SET`            |
-| `doMorePromotions`     | `true`  | Additional promotions.         | `CONFIG_WORKER_MORE_PROMOTIONS`      |
-| `doPunchCards`         | `true`  | Punchcard steps.               | `CONFIG_WORKER_PUNCH_CARDS`          |
-| `doClaimBonusPoints`   | `true`  | Claim available bonus points.  | `CONFIG_WORKER_CLAIM_BONUS_POINTS`   |
-| `doAppPromotions`      | `true`  | App-platform promotions.       | `CONFIG_WORKER_APP_PROMOTIONS`       |
-| `doDailyCheckIn`       | `true`  | Daily Check-In.                | `CONFIG_WORKER_DAILY_CHECKIN`        |
-| `doReadToEarn`         | `true`  | Read to Earn articles.         | `CONFIG_WORKER_READ_TO_EARN`         |
-| `doDesktopSearch`      | `true`  | Desktop search quota.          | `CONFIG_WORKER_DESKTOP_SEARCH`       |
-| `doMobileSearch`       | `true`  | Mobile search quota.           | `CONFIG_WORKER_MOBILE_SEARCH`        |
-| `doBonusSearches`      | `false` | Bonus search offers.           | `CONFIG_WORKER_BONUS_SEARCHES`       |
-| `doActivateSearchPerk` | `true`  | Search-perk activation.        | `CONFIG_WORKER_ACTIVATE_SEARCH_PERK` |
-| `doVisualSearch`       | `false` | Visual Search streak activity. | `CONFIG_WORKER_VISUAL_SEARCH`        |
+| 工作器                 | 默认值  | 活动                         | 环境变量覆盖                         |
+| ---------------------- | ------- | ---------------------------- | ------------------------------------ |
+| `doDailySet`           | `true`  | 每日任务集条目。             | `CONFIG_WORKER_DAILY_SET`            |
+| `doMorePromotions`     | `true`  | 额外促销。                   | `CONFIG_WORKER_MORE_PROMOTIONS`      |
+| `doPunchCards`         | `true`  | 打卡卡步骤。                 | `CONFIG_WORKER_PUNCH_CARDS`          |
+| `doClaimBonusPoints`   | `true`  | 领取可用的奖励积分。         | `CONFIG_WORKER_CLAIM_BONUS_POINTS`   |
+| `doAppPromotions`      | `true`  | 应用平台促销。               | `CONFIG_WORKER_APP_PROMOTIONS`       |
+| `doDailyCheckIn`       | `true`  | 每日签到。                   | `CONFIG_WORKER_DAILY_CHECKIN`        |
+| `doReadToEarn`         | `true`  | Read to Earn 文章。          | `CONFIG_WORKER_READ_TO_EARN`         |
+| `doDesktopSearch`      | `true`  | 桌面端搜索额度。             | `CONFIG_WORKER_DESKTOP_SEARCH`       |
+| `doMobileSearch`       | `true`  | 移动端搜索额度。             | `CONFIG_WORKER_MOBILE_SEARCH`        |
+| `doBonusSearches`      | `false` | 奖励搜索优惠。               | `CONFIG_WORKER_BONUS_SEARCHES`       |
+| `doActivateSearchPerk` | `true`  | 搜索特权激活。               | `CONFIG_WORKER_ACTIVATE_SEARCH_PERK` |
+| `doVisualSearch`       | `false` | Visual Search 连续记录活动。 | `CONFIG_WORKER_VISUAL_SEARCH`        |
 
-Daily Check-In runs once per account before Read to Earn. A fresh streak/promotion check skips
-completed check-ins, including after a restart; completion is verified from refreshed state or balance.
-Bonus claims are submitted only when a positive claimable total is known. Browser cards use flyout,
-`/earn` and `/dashboard` fallbacks; controls that still match ambiguously are left untouched.
+每日签到在每个账号的 Read to Earn 之前运行一次。重新检查连续记录/促销会跳过已完成的签到（包括重启之后）；完成情况通过刷新后的状态或余额进行验证。
+奖励积分仅在已知可领取的总数为正数时才提交领取。浏览器卡片使用 flyout、`/earn` 和 `/dashboard` 作为回退；仍然匹配不明确的控件会保持不动。
 
-Inside `activities`:
+在 `activities` 内：
 
-| Setting        | Default | Controls                    | Environment override             |
-| -------------- | ------- | --------------------------- | -------------------------------- |
-| `urlReward`    | `true`  | URL-reward activities.      | `CONFIG_ACTIVITY_URL_REWARD`     |
-| `searchOnBing` | `true`  | Explore on Bing activities. | `CONFIG_ACTIVITY_SEARCH_ON_BING` |
+| 设置           | 默认值 | 控制                   | 环境变量覆盖                     |
+| -------------- | ------ | ---------------------- | -------------------------------- |
+| `urlReward`    | `true` | URL 奖励活动。         | `CONFIG_ACTIVITY_URL_REWARD`     |
+| `searchOnBing` | `true` | Explore on Bing 活动。 | `CONFIG_ACTIVITY_SEARCH_ON_BING` |
 
-### Search settings
+### 搜索设置
 
-Set these fields inside `searchSettings`.
+在 `searchSettings` 内设置这些字段。
 
-| Setting                   | Default                                              | Purpose                                                         | Environment override                                            |
-| ------------------------- | ---------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
-| `parallelSearching`       | `true`                                               | Overlap desktop and mobile work.                                | `CONFIG_SEARCH_PARALLEL`                                        |
-| `searchDelay`             | `30sec–1min`                                         | Gap between searches.                                           | `CONFIG_SEARCH_DELAY_MIN` / `CONFIG_SEARCH_DELAY_MAX`           |
-| `readDelay`               | `30sec–1min`                                         | Article-reading pause.                                          | `CONFIG_SEARCH_READ_DELAY_MIN` / `CONFIG_SEARCH_READ_DELAY_MAX` |
-| `maxSearchOnBingAttempts` | `3`                                                  | Explore searches per offer; positive whole number.              | `CONFIG_SEARCH_ON_BING_MAX_ATTEMPTS`                            |
-| `maxBonusSearches`        | `110`                                                | Bonus search ceiling; `0` disables, maximum `1000`.             | `CONFIG_SEARCH_MAX_BONUS_SEARCHES`                              |
-| `runOnZeroPoints`         | `false`                                              | Allow bounded searches when no search points remain.            | `CONFIG_SEARCH_RUN_ON_ZERO_POINTS`                              |
-| `clusterSearch`           | `true`                                               | Add related Bing suggestions to each topic.                     | `CONFIG_SEARCH_CLUSTER`                                         |
-| `useAccountLocale`        | `true`                                               | Prefer query language/country derived from the account country. | `CONFIG_SEARCH_USE_ACCOUNT_LOCALE`                              |
-| `queryEngines`            | `["google", "local", "wikipedia", "rss.googleNews"]` | Topic sources; at least one.                                    | `CONFIG_SEARCH_QUERY_ENGINES`                                   |
-| `scrollRandomResults`     | `false`                                              | Optional results-page scrolling in browser mode.                | `CONFIG_SEARCH_SCROLL_RANDOM`                                   |
-| `clickRandomResults`      | `false`                                              | Optional result visits in browser mode.                         | `CONFIG_SEARCH_CLICK_RANDOM`                                    |
-| `searchResultVisitTime`   | `"10sec"`                                            | Time spent on an optional result visit.                         | `CONFIG_SEARCH_VISIT_TIME`                                      |
+| 设置                      | 默认值                                               | 用途                                               | 环境变量覆盖                                                    |
+| ------------------------- | ---------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------- |
+| `parallelSearching`       | `true`                                               | 让桌面端和移动端工作重叠进行。                     | `CONFIG_SEARCH_PARALLEL`                                        |
+| `searchDelay`             | `30sec–1min`                                         | 搜索之间的间隔。                                   | `CONFIG_SEARCH_DELAY_MIN` / `CONFIG_SEARCH_DELAY_MAX`           |
+| `readDelay`               | `30sec–1min`                                         | 文章阅读的停顿。                                   | `CONFIG_SEARCH_READ_DELAY_MIN` / `CONFIG_SEARCH_READ_DELAY_MAX` |
+| `maxSearchOnBingAttempts` | `3`                                                  | 每个优惠的 Explore 搜索次数；正整数。              | `CONFIG_SEARCH_ON_BING_MAX_ATTEMPTS`                            |
+| `maxBonusSearches`        | `110`                                                | 奖励搜索上限；`0` 表示禁用，最大 `1000`。          | `CONFIG_SEARCH_MAX_BONUS_SEARCHES`                              |
+| `runOnZeroPoints`         | `false`                                              | 在没有剩余搜索积分时允许有限次数的搜索。           | `CONFIG_SEARCH_RUN_ON_ZERO_POINTS`                              |
+| `clusterSearch`           | `true`                                               | 为每个主题添加相关的 Bing 建议。                   | `CONFIG_SEARCH_CLUSTER`                                         |
+| `useAccountLocale`        | `true`                                               | 优先使用根据账号所在国家/地区推导的查询语言/国家。 | `CONFIG_SEARCH_USE_ACCOUNT_LOCALE`                              |
+| `queryEngines`            | `["google", "local", "wikipedia", "rss.googleNews"]` | 主题来源；至少一个。                               | `CONFIG_SEARCH_QUERY_ENGINES`                                   |
+| `scrollRandomResults`     | `false`                                              | 浏览器模式下可选的结果页滚动。                     | `CONFIG_SEARCH_SCROLL_RANDOM`                                   |
+| `clickRandomResults`      | `false`                                              | 浏览器模式下可选的结果访问。                       | `CONFIG_SEARCH_CLICK_RANDOM`                                    |
+| `searchResultVisitTime`   | `"10sec"`                                            | 可选的结果访问所停留的时间。                       | `CONFIG_SEARCH_VISIT_TIME`                                      |
 
-**Search behavior**
+**搜索行为**
 
-- Explore's budget is shared across flyout, earn and mobile passes; failures count.
-- The budget resets for the next account run.
-- Regular/bonus browser submissions allow up to five attempts per query.
-- Browser points checks run every **four searches**, plus a final check.
-- A crashed Bing tab is replaced in the same session.
-- Crashed optional result visits close their popups and produce a warning.
-- Browser clicks use Ghostclick; scrolling uses the shared mouse-wheel routine.
-- Consent messages are handled before controls; blocked consent leaves the task incomplete.
+- Explore 的预算在 flyout、earn 和移动端轮次之间共享；失败也计入。
+- 预算会在下一次账号运行时重置。
+- 常规/奖励的浏览器提交对每个查询最多允许五次尝试。
+- 浏览器积分检查每**四次搜索**执行一次，最后再做一次检查。
+- 崩溃的 Bing 标签页会在同一会话中被替换。
+- 崩溃的可选结果访问会关闭其弹窗并产生一条警告。
+- 浏览器点击使用 Ghostclick；滚动使用共享的鼠标滚轮例程。
+- 同意消息会在操作控件之前处理；被阻止的同意会使任务保持未完成状态。
 
-### Query sources
+### 查询来源
 
-| Value                                 | Topics                                                    |
-| ------------------------------------- | --------------------------------------------------------- |
-| `google`                              | Google trend topics.                                      |
-| `local`                               | Bundled [local queries](../src/data/search-queries.json). |
-| `wikipedia`                           | Wikipedia topic source.                                   |
-| `wikirandom`                          | Random Wikipedia topics.                                  |
-| `hackernews`                          | Hacker News topics.                                       |
-| `reddit`                              | Reddit topics.                                            |
-| `rss`                                 | Regional Google feeds and configured RSS feeds.           |
-| `rss.googleTrends` / `rss.googleNews` | Regional Google trends/news.                              |
-| `rss.bbc`                             | All configured BBC feeds.                                 |
-| `rss.bbc.technology`                  | One named feed.                                           |
+| 值                                    | 主题                                                |
+| ------------------------------------- | --------------------------------------------------- |
+| `google`                              | Google 热门趋势主题。                               |
+| `local`                               | 内置的[本地查询](../src/data/search-queries.json)。 |
+| `wikipedia`                           | Wikipedia 主题来源。                                |
+| `wikirandom`                          | 随机 Wikipedia 主题。                               |
+| `hackernews`                          | Hacker News 主题。                                  |
+| `reddit`                              | Reddit 主题。                                       |
+| `rss`                                 | 各地区的 Google 订阅源和已配置的 RSS 订阅源。       |
+| `rss.googleTrends` / `rss.googleNews` | 各地区的 Google 趋势/新闻。                         |
+| `rss.bbc`                             | 所有已配置的 BBC 订阅源。                           |
+| `rss.bbc.technology`                  | 单个指定的订阅源。                                  |
 
-RSS selectors follow `rss`, `rss.<site>` or `rss.<site>.<feed>`; see the [feed list](../src/constants/rssFeeds.ts).
+RSS 选择器遵循 `rss`、`rss.<site>` 或 `rss.<site>.<feed>`；参见[订阅源列表](../src/constants/rssFeeds.ts)。
 
-- `useAccountLocale=false` uses English/US query preferences.
-- A source can return another language or have unknown language metadata.
-- Normal search logs show the selected query's language and source.
-- Debug logs add the parent topic and source URL.
+- `useAccountLocale=false` 使用英语/美国的查询偏好。
+- 来源可能返回其他语言，或语言元数据未知。
+- 普通搜索日志会显示所选查询的语言和来源。
+- 调试日志会额外显示父主题和来源 URL。
 
 ```text
 [SEARCH-BING] Searching | search=1 | query="alexander zverev" | language=nl | source=rss.googleTrends | progressCheckEvery=4
 ```
 
-### Experiments and proxies
+### 实验与代理
 
-Set experiment fields inside `experimental`; all default to `false`.
+在 `experimental` 内设置实验字段；全部默认为 `false`。
 
-| Setting                  | Behavior                                                                                             | Environment override                            |
-| ------------------------ | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `blockMedia`             | Block browser image/video/audio requests.                                                            | `CONFIG_EXPERIMENTAL_BLOCK_MEDIA`               |
-| `edgeBrowsing`           | Run the background Edge API worker in either rewards mode.                                           | `CONFIG_EXPERIMENTAL_EDGE_BROWSING`             |
-| `browserSearchApiReport` | Check today's Bing Search Streak; send one desktop API search/report if completion is not confirmed. | `CONFIG_EXPERIMENTAL_BROWSER_SEARCH_API_REPORT` |
+| 设置                     | 行为                                                                            | 环境变量覆盖                                    |
+| ------------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `blockMedia`             | 拦截浏览器的图片/视频/音频请求。                                                | `CONFIG_EXPERIMENTAL_BLOCK_MEDIA`               |
+| `edgeBrowsing`           | 在任一 rewards 模式下运行后台 Edge API 工作器。                                 | `CONFIG_EXPERIMENTAL_EDGE_BROWSING`             |
+| `browserSearchApiReport` | 检查当天的 Bing Search 连续记录；若未确认完成，则发送一次桌面端 API 搜索/报告。 | `CONFIG_EXPERIMENTAL_BROWSER_SEARCH_API_REPORT` |
 
-- The report runs after the desktop search phase, including full quotas or a disabled desktop search worker.
-- A fresh Bing Search Streak check skips today's completed streak, including after a restart.
-  Otherwise, at most one request is sent. Verification does not resubmit it.
-- Cancelled/deferred accounts stop without more work.
-- API rewards mode ignores this experiment.
+- 报告在桌面端搜索阶段之后运行，包括额度已满或桌面端搜索工作器已禁用的情况。
+- 重新检查 Bing Search 连续记录会跳过当天已完成的连续记录（包括重启之后）。
+  否则最多只发送一次请求。验证不会重新提交。
+- 被取消/推迟的账号会停止，不再执行更多工作。
+- API rewards 模式会忽略此实验。
 
-Inside `proxy`:
+在 `proxy` 内：
 
-| Setting                   | Default | Purpose                                                                    | Environment override                     |
-| ------------------------- | ------- | -------------------------------------------------------------------------- | ---------------------------------------- |
-| `queryEngine`             | `true`  | Apply the account proxy to supported topic-source requests.                | `CONFIG_PROXY_QUERY_ENGINE`              |
-| `ignoreCertificateErrors` | `false` | Disable TLS verification for a deliberately configured intercepting proxy. | `CONFIG_PROXY_IGNORE_CERTIFICATE_ERRORS` |
+| 设置                      | 默认值  | 用途                                   | 环境变量覆盖                             |
+| ------------------------- | ------- | -------------------------------------- | ---------------------------------------- |
+| `queryEngine`             | `true`  | 将账号代理应用于受支持的主题来源请求。 | `CONFIG_PROXY_QUERY_ENGINE`              |
+| `ignoreCertificateErrors` | `false` | 为特意配置的拦截代理禁用 TLS 验证。    | `CONFIG_PROXY_IGNORE_CERTIFICATE_ERRORS` |
 
-### Logs and notifications
+### 日志与通知
 
-Completed Bing Search, Daily Set, Edge Browsing, Bing App, and Visual Search streaks produce green completion logs.
-When Rewards supplies the cycle count, the message includes `streak=4/7` (completed days / total days).
-The same completion is not repeated on every snapshot poll; logging resets for each account run.
-Browser mode refreshes streaks before closing its active browser. Unavailable or incomplete streaks are not logged as completed.
+已完成的 Bing Search、Daily Set、Edge Browsing、Bing App 和 Visual Search 连续记录会产生绿色的完成日志。
+当 Rewards 提供周期计数时，消息中会包含 `streak=4/7`（已完成天数 / 总天数）。
+同一完成记录不会在每次快照轮询时重复；日志会在每次账号运行时重置。
+浏览器模式会在关闭其活动浏览器前刷新连续记录。不可用或未完成的连续记录不会被记录为已完成。
 
-| Result        | Meaning                                                    |
-| ------------- | ---------------------------------------------------------- |
-| `confirmed`   | Completion verified; credited amount may still be unknown. |
-| `unconfirmed` | Expected work could not be confirmed.                      |
-| `failed`      | The operation failed.                                      |
-| `skipped`     | Already done, unavailable, disabled or not applicable.     |
+| 结果          | 含义                             |
+| ------------- | -------------------------------- |
+| `confirmed`   | 已验证完成；入账金额可能仍未知。 |
+| `unconfirmed` | 预期的工作无法被确认。           |
+| `failed`      | 操作失败。                       |
+| `skipped`     | 已完成、不可用、已禁用或不适用。 |
 
-- Green logs show confirmed completions or verified credit.
-- Read to Earn shows each verified credit; pending checks are informational.
-- Missing point evidence shows `unknown`, not a guessed reward amount.
-- The API separates incomplete work from unavailable/not-applicable activities.
-- Popups opened by rewards, result visits and MSN reads are cleaned up per click.
-- Diagnostics are saved under `diagnostics/`; review them before sharing.
+- 绿色日志表示已确认的完成或已验证的入账。
+- Read to Earn 会显示每次已验证的入账；待处理的检查仅为提示信息。
+- 缺少积分证据时显示 `unknown`，而不是猜测的奖励金额。
+- API 会区分未完成的工作与不可用/不适用的活动。
+- 由 rewards、结果访问和 MSN 阅读打开的弹窗会按点击逐个清理。
+- 诊断信息保存在 `diagnostics/` 下；分享前请先检查。
 
-**Log filters**
+**日志过滤**
 
-Use `consoleLogFilter` for console output and `webhook.webhookLogFilter` for notifications.
+使用 `consoleLogFilter` 控制台输出，使用 `webhook.webhookLogFilter` 控制通知。
 
-| Field           | Values or example                                           |
-| --------------- | ----------------------------------------------------------- |
-| `enabled`       | `false` by default; `true` enables the filter.              |
-| `mode`          | `"whitelist"` keeps matches; `"blacklist"` removes matches. |
-| `levels`        | `["info", "warn", "error"]`; `"debug"` is also supported.   |
-| `keywords`      | `["Finished account"]`                                      |
-| `regexPatterns` | `["SEARCH-.*"]`                                             |
+| 字段            | 取值或示例                                           |
+| --------------- | ---------------------------------------------------- |
+| `enabled`       | 默认为 `false`；`true` 表示启用过滤器。              |
+| `mode`          | `"whitelist"` 保留匹配项；`"blacklist"` 移除匹配项。 |
+| `levels`        | `["info", "warn", "error"]`；也支持 `"debug"`。      |
+| `keywords`      | `["Finished account"]`                               |
+| `regexPatterns` | `["SEARCH-.*"]`                                      |
 
-A match in any level, keyword or regex rule counts. Debug console output still requires `debugLogs=true` or `-dev`.
+级别、关键字或正则规则中任意一项匹配即算作匹配。调试控制台输出仍需要 `debugLogs=true` 或 `-dev`。
 
-- Console filter overrides: `CONFIG_LOG_FILTER_ENABLED`, `CONFIG_LOG_FILTER_MODE`, `CONFIG_LOG_FILTER_LEVELS`, `CONFIG_LOG_FILTER_KEYWORDS`.
-- Webhook filter overrides: `CONFIG_WEBHOOK_LOG_FILTER_ENABLED`, `CONFIG_WEBHOOK_LOG_FILTER_MODE`, `CONFIG_WEBHOOK_LOG_FILTER_LEVELS`, `CONFIG_WEBHOOK_LOG_FILTER_KEYWORDS`.
-- Keep `regexPatterns` in JSON.
+- 控制台过滤器覆盖：`CONFIG_LOG_FILTER_ENABLED`、`CONFIG_LOG_FILTER_MODE`、`CONFIG_LOG_FILTER_LEVELS`、`CONFIG_LOG_FILTER_KEYWORDS`。
+- Webhook 过滤器覆盖：`CONFIG_WEBHOOK_LOG_FILTER_ENABLED`、`CONFIG_WEBHOOK_LOG_FILTER_MODE`、`CONFIG_WEBHOOK_LOG_FILTER_LEVELS`、`CONFIG_WEBHOOK_LOG_FILTER_KEYWORDS`。
+- 请将 `regexPatterns` 保留在 JSON 中。
 
-**Notification services**
+**通知服务**
 
-Set each service under `webhook`.
+在 `webhook` 下设置各个服务。
 
-Environment names use `CONFIG_DISCORD_*`, `CONFIG_TELEGRAM_*` or `CONFIG_NTFY_*`; see the examples below.
+环境变量名使用 `CONFIG_DISCORD_*`、`CONFIG_TELEGRAM_*` 或 `CONFIG_NTFY_*`；参见下方示例。
 
-| Service    | Enable and configure            | Optional fields                               |
+| 服务       | 启用与配置                      | 可选字段                                      |
 | ---------- | ------------------------------- | --------------------------------------------- |
-| `discord`  | `enabled`, `url`                | -                                             |
-| `telegram` | `enabled`, `botToken`, `chatId` | -                                             |
-| `ntfy`     | `enabled`, `url`                | `topic`, `token`, `title`, `tags`, `priority` |
+| `discord`  | `enabled`、`url`                | -                                             |
+| `telegram` | `enabled`、`botToken`、`chatId` | -                                             |
+| `ntfy`     | `enabled`、`url`                | `topic`、`token`、`title`、`tags`、`priority` |
 
-- All services are disabled by default.
-- ntfy defaults: title `Microsoft-Rewards-Script`, tags `["bot", "notify"]`, priority `3` on a `1–5` scale.
-- Technical debug output is kept out of notification webhooks.
+- 所有服务默认禁用。
+- ntfy 默认值：标题 `Microsoft-Rewards-Script`，标签 `["bot", "notify"]`，优先级 `3`（范围 `1–5`）。
+- 技术性调试输出不会发送到通知 webhook。
 
-Example Discord settings:
+Discord 设置示例：
 
 ```json
 {
@@ -469,14 +460,14 @@ Example Discord settings:
 }
 ```
 
-Equivalent Discord environment settings:
+等效的 Discord 环境变量设置：
 
 ```dotenv
 CONFIG_DISCORD_ENABLED=true
 CONFIG_DISCORD_URL=https://discord.com/api/webhooks/WEBHOOK_ID/WEBHOOK_TOKEN
 ```
 
-Other notification examples:
+其他通知示例：
 
 ```dotenv
 CONFIG_TELEGRAM_ENABLED=true
@@ -488,9 +479,9 @@ CONFIG_NTFY_URL=https://ntfy.sh
 CONFIG_NTFY_TOPIC=your-topic
 ```
 
-### Environment overrides
+### 环境变量覆盖
 
-`CONFIG_*` values in `.env` or the process environment override JSON settings.
+`.env` 或进程环境中的 `CONFIG_*` 值会覆盖 JSON 设置。
 
 ```dotenv
 CONFIG_REWARDS_MODE=browser
@@ -502,50 +493,50 @@ CONFIG_SEARCH_PARALLEL=false
 CONFIG_SEARCH_QUERY_ENGINES=google,local,wikipedia,rss.googleNews
 ```
 
-- Arrays use comma-separated values.
-- For automated runs, `FORCE_HEADLESS=true` forces a hidden browser.
-- Put regex filters in JSON.
-- Compose `environment:` values take precedence over `env_file` values.
-- Restart the API after changing account/environment values; recreate Docker containers for environment changes.
-- An API config write cannot override an active `CONFIG_*` value.
+- 数组使用逗号分隔的值。
+- 对于自动化运行，`FORCE_HEADLESS=true` 会强制使用隐藏的浏览器。
+- 请将正则过滤器放在 JSON 中。
+- Compose 的 `environment:` 值优先于 `env_file` 值。
+- 更改账号/环境变量后请重启 API；环境变量更改后请重新创建 Docker 容器。
+- API 的配置写入无法覆盖处于活动状态的 `CONFIG_*` 值。
 
-List every supported override:
+列出所有受支持的覆盖项：
 
 ```bash
 node dist/config/ConfigEnvOverrides.js list
 node dist/config/ConfigEnvOverrides.js list --format env
 ```
 
-## Commands
+## 命令
 
-| Command                                                       | Purpose                                                      |
-| ------------------------------------------------------------- | ------------------------------------------------------------ |
-| `npm start`                                                   | Run the compiled bot once.                                   |
-| `npm run ts-start`                                            | Run directly from TypeScript.                                |
-| `npm run dev`                                                 | TypeScript run with debug logs.                              |
-| `npm run api`                                                 | Start the Control API.                                       |
-| `npm run dev:api`                                             | Build and start the API.                                     |
-| `npm run manual-login -- user@example.com --platform both`    | Create sessions without tasks.                               |
-| `npm run open-session -- user@example.com --platform desktop` | Inspect a saved session.                                     |
-| `npm run clear-sessions -- list`                              | List saved sessions.                                         |
-| `npm run clear-sessions -- email user@example.com`            | Delete one account's sessions.                               |
-| `npm run clear-sessions -- all`                               | Delete all saved sessions.                                   |
-| `npm run clear-diagnostics`                                   | Delete captured diagnostics.                                 |
-| `npm run kill-chrome-win`                                     | Windows: close instances of the bundled Chromium executable. |
-| `npm run install:browser`                                     | Install matching Chromium.                                   |
-| `npm run build`                                               | Compile and copy runtime assets.                             |
-| `npm run pre-build`                                           | Install lockfile dependencies and matching Chromium.         |
-| `npm run create-docker`                                       | Build the Docker image.                                      |
-| `npm run check`                                               | Build, API type checks, lint and formatting.                 |
-| `npm run check:api`                                           | Type-check the API JavaScript.                               |
-| `npm run lint` / `npm run lint:fix`                           | Check/fix code style.                                        |
-| `npm run format:check` / `npm run format`                     | Check/apply formatting.                                      |
+| 命令                                                          | 用途                                          |
+| ------------------------------------------------------------- | --------------------------------------------- |
+| `npm start`                                                   | 运行一次编译后的机器人。                      |
+| `npm run ts-start`                                            | 直接从 TypeScript 运行。                      |
+| `npm run dev`                                                 | 以调试日志运行 TypeScript。                   |
+| `npm run api`                                                 | 启动 Control API。                            |
+| `npm run dev:api`                                             | 构建并启动 API。                              |
+| `npm run manual-login -- user@example.com --platform both`    | 创建会话而不执行任务。                        |
+| `npm run open-session -- user@example.com --platform desktop` | 查看已保存的会话。                            |
+| `npm run clear-sessions -- list`                              | 列出已保存的会话。                            |
+| `npm run clear-sessions -- email user@example.com`            | 删除一个账号的会话。                          |
+| `npm run clear-sessions -- all`                               | 删除所有已保存的会话。                        |
+| `npm run clear-diagnostics`                                   | 删除已捕获的诊断信息。                        |
+| `npm run kill-chrome-win`                                     | Windows：关闭内置 Chromium 可执行文件的实例。 |
+| `npm run install:browser`                                     | 安装匹配的 Chromium。                         |
+| `npm run build`                                               | 编译并复制运行时资源。                        |
+| `npm run pre-build`                                           | 安装锁文件中的依赖和匹配的 Chromium。         |
+| `npm run create-docker`                                       | 构建 Docker 镜像。                            |
+| `npm run check`                                               | 构建、API 类型检查、lint 和格式化。           |
+| `npm run check:api`                                           | 对 API 的 JavaScript 进行类型检查。           |
+| `npm run lint` / `npm run lint:fix`                           | 检查/修复代码风格。                           |
+| `npm run format:check` / `npm run format`                     | 检查/应用格式化。                             |
 
-## Updating and troubleshooting
+## 更新与故障排查
 
-1. Keep `.env`, `config.json`, `config/` and `sessions/`.
-2. Replace source files.
-3. Reinstall and rebuild:
+1. 保留 `.env`、`config.json`、`config/` 和 `sessions/`。
+2. 替换源码文件。
+3. 重新安装并构建：
 
 ```bash
 npm ci
@@ -554,17 +545,17 @@ npm run build
 node dist/config/ConfigSync.js sync --patch
 ```
 
-4. Restart the bot/API. For Docker, run `docker compose up -d --build`.
+4. 重启机器人/API。对于 Docker，运行 `docker compose up -d --build`。
 
-Config sync uses built-in defaults and backs up an existing config when patching it.
+配置同步使用内置默认值，并在修补已有配置时先进行备份。
 
-| Problem                      | Next step                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------- |
-| Chromium executable missing  | Run `npm run install:browser`.                                                  |
-| Login needs interaction      | Create sessions with `manual-login`.                                            |
-| Saved sign-in is broken      | Delete that account's sessions, then sign in again.                             |
-| Task is unavailable          | Check its category/reason; unavailable skips are informational.                 |
-| Task remains incomplete      | Inspect its reason and logs; request success alone does not confirm completion. |
-| Page/request times out       | Increase `globalTimeout`; enable debug logs if needed.                          |
-| Repeated renderer crashes    | Check host RAM and container limits; search-tab recovery is automatic.          |
-| API/dashboard cannot connect | Check host, port and token in the [API guide](control-api.md).                  |
+| 问题                       | 下一步                                                |
+| -------------------------- | ----------------------------------------------------- |
+| 找不到 Chromium 可执行文件 | 运行 `npm run install:browser`。                      |
+| 登录需要交互               | 使用 `manual-login` 创建会话。                        |
+| 已保存的登录已失效         | 删除该账号的会话，然后重新登录。                      |
+| 任务不可用                 | 查看其类别/原因；不可用的跳过仅为提示信息。           |
+| 任务始终未完成             | 检查其原因和日志；仅请求成功并不能确认任务已完成。    |
+| 页面/请求超时              | 增大 `globalTimeout`；如有需要可启用调试日志。        |
+| 渲染器反复崩溃             | 检查宿主机内存和容器限制；搜索标签页恢复是自动的。    |
+| API/控制面板无法连接       | 检查 [API 指南](control-api.md)中的主机、端口和令牌。 |
