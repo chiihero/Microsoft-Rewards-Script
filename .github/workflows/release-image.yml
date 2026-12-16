@@ -62,8 +62,9 @@ jobs:
                       REF="$RELEASE_TAG"
                       VERSION="${REF#v}"
                       MAJOR="${VERSION%%.*}"
-                      # Exact version + moving major tag (e.g. :4.3.7 and :4); never :latest (that belongs to v5).
-                      TAGS="$IMAGE:$VERSION"$'\n'"$IMAGE:$MAJOR"
+                      # Exact version + moving major tag + latest (e.g. :4.3.8, :4 and :latest).
+                      # v4 is the recommended line, so :latest follows the same release as :4.
+                      TAGS="$IMAGE:$VERSION"$'\n'"$IMAGE:$MAJOR"$'\n'"$IMAGE:latest"
                   elif [ -n "$INPUT_TAG" ]; then
                       # Manual run on a tag follows the same rule as a release.
                       if [[ "$INPUT_TAG" != v4.* ]]; then
@@ -74,10 +75,10 @@ jobs:
                       REF="$INPUT_TAG"
                       VERSION="${REF#v}"
                       MAJOR="${VERSION%%.*}"
-                      TAGS="$IMAGE:$VERSION"$'\n'"$IMAGE:$MAJOR"
+                      TAGS="$IMAGE:$VERSION"$'\n'"$IMAGE:$MAJOR"$'\n'"$IMAGE:latest"
                   else
                       # Manual run on a branch: build a -dev image from package.json only.
-                      # Release version tags and the moving major tag are never touched.
+                      # Release version tags and the moving tags (:4, :latest) are never touched.
                       REF="$DISPATCH_REF"
                       VERSION="$(node -p "require('./package.json').version")-dev"
                       TAGS="$IMAGE:$VERSION"

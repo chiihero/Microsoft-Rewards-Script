@@ -259,7 +259,7 @@ services:
         image: ghcr.io/chiihero/microsoft-rewards-script:4
 ```
 
-- **版本 tag**：与 Release 版本号一致（去掉开头的 `v`，如 Release `v4.3.7` → `:4.3.7`）；另有跟随 v4 最新版本的主版本 tag `:4`。`latest` 属于 v5 分支镜像，本分支不使用
+- **版本 tag**：与 Release 版本号一致（去掉开头的 `v`，如 Release `v4.3.8` → `:4.3.8`）；另有跟随 v4 最新稳定版的主版本 tag `:4` 和 `:latest`，两者都指向当前推荐的 V4-china 镜像
 - `.env` 账号、`environment` 覆盖、数据持久化等配置与上方本地构建方式完全相同（见步骤 1、2、4）
 - 启动 / 升级：
 
@@ -268,7 +268,7 @@ docker compose up -d                         # 首次启动，自动拉取镜像
 docker compose pull && docker compose up -d   # 升级：拉取新版本镜像并重建容器
 ```
 
-> 💡 镜像从包含自动构建 workflow 之后的第一个 Release 才开始提供，更早版本请用上方的本地构建方式。
+> 💡 镜像从 v4.3.7 起提供；更早版本请用上方的本地构建方式。
 
 </details>
 
