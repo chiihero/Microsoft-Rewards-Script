@@ -20,7 +20,7 @@ export async function sendNotifications(
     if (config.ntfy?.enabled && config.ntfy.url) requests.push(sendNtfy(config.ntfy, content, level))
     if (config.telegram?.enabled && config.telegram.botToken && config.telegram.chatId)
         requests.push(sendTelegram(config.telegram, content, level))
-    // 国内渠道（V5-china）：直达微信，无需代理
+    // 国内渠道（V5-cn）：直达微信，无需代理
     if (config.pushplus?.enabled && config.pushplus.token)
         requests.push(sendPushPlus(config.pushplus, content, level))
     if (config.serverchan?.enabled && config.serverchan.sendKey)

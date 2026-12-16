@@ -38,17 +38,17 @@ export const defaultConfig: Config = {
         parallelSearching: false,
         clusterSearch: true,
         useAccountLocale: true,
-        // v5-china：默认国内直连词源（gmya.net 热搜 + 本地中文词库），无需代理
+        // v5-cn：默认国内直连词源（gmya.net 热搜 + 本地中文词库），无需代理
         queryEngines: ['china', 'local'],
         searchResultVisitTime: '10sec',
-        // 国内防风控节奏：沿用 V4-china 调优值（官方上游更激进）
+        // 国内防风控节奏：沿用 V4-cn 调优值（官方上游更激进）
         searchDelay: { min: '6min', max: '12min' },
         readDelay: { min: '6min', max: '11min' },
         chinaApi: { appkey: '' }
     },
     experimental: { blockMedia: false, edgeBrowsing: false, browserSearchApiReport: false },
     debugLogs: false,
-    // v5-china：日志默认中文（技术字段与数值保持原样）
+    // v5-cn：日志默认中文（技术字段与数值保持原样）
     logLanguage: 'zh',
     consoleLogFilter: {
         enabled: false,

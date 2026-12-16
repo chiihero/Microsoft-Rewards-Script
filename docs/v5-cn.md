@@ -1,7 +1,7 @@
-# v5-china 迁移状态
+# v5-cn 迁移状态
 
-> 分支：`v5-china`，基于 `upstream/v5` @ `46a6fda`
-> 更新：2026-11-19
+> 分支：`v5-cn`，基于 `upstream/v5` @ `bbfd47a`
+> 更新：2026-12-16（已同步上游 #652、#653）
 
 ## 已完成
 
@@ -40,5 +40,5 @@
 
 ## 注意事项
 
-- 本地 `node_modules` 已按 v5 的 lock 重装；切回 V4 分支需重新 `npm ci`。
-- v5 要求 Node ≥ 24，本地为 22；本地运行需 `npx node@24`，并安装 Chromium 1248。
+- 切换分支后按当前分支的 lock 执行 `npm ci`；切回 V4 分支需重新安装依赖。
+- v5 要求 Node ≥ 24；本次验证使用 Node v24.12.0、npm 11.2.0。Chromium 1248 如未安装，按需执行 `npx patchright install chromium`。
