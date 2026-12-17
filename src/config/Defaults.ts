@@ -30,8 +30,8 @@ export const defaultConfig: Config = {
     searchOnBingLocalQueries: false,
     globalTimeout: '30sec',
     searchSettings: {
-        scrollRandomResults: false,
-        clickRandomResults: false,
+        scrollRandomResults: true,
+        clickRandomResults: true,
         runOnZeroPoints: false,
         maxBonusSearches: 110,
         maxSearchOnBingAttempts: 3,
@@ -40,7 +40,7 @@ export const defaultConfig: Config = {
         useAccountLocale: true,
         // v5-cn：默认国内直连词源（gmya.net 热搜 + 本地中文词库），无需代理
         queryEngines: ['china', 'local'],
-        searchResultVisitTime: '10sec',
+        searchResultVisitTime: '20sec',
         // 国内防风控节奏：沿用 V4-cn 调优值（官方上游更激进）
         searchDelay: { min: '6min', max: '12min' },
         readDelay: { min: '6min', max: '11min' },

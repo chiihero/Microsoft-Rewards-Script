@@ -28,7 +28,7 @@
         "doDailyCheckIn": true,
         "doReadToEarn": true,
         "doActivateSearchPerk": true,
-        "doVisualSearch": true
+        "doVisualSearch": false
     },
     "activities": {
         "urlReward": true,
@@ -38,15 +38,15 @@
     "globalTimeout": "30sec",
     "searchSettings": {
         "maxSearchOnBingAttempts": 3,
-        "scrollRandomResults": false,
-        "clickRandomResults": false,
+        "scrollRandomResults": true,
+        "clickRandomResults": true,
         "runOnZeroPoints": false,
         "maxBonusSearches": 110,
         "parallelSearching": false,
         "clusterSearch": true,
         "useAccountLocale": true,
         "queryEngines": ["china", "local"],
-        "searchResultVisitTime": "10sec",
+        "searchResultVisitTime": "20sec",
         "searchDelay": {
             "min": "6min",
             "max": "12min"
