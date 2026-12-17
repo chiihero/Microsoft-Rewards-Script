@@ -9,6 +9,7 @@ import { resolveLogColor, type LogColor } from './LogStyle'
 import { formatLogLine, writeConsoleLog } from '../../scripts/lib/logging.cjs'
 import { eventLogLevel } from './LogLevel'
 import { translateLogText } from './I18n'
+import { appendLogFileLine, cleanupOldLogsIfPrimary } from './LogFile'
 
 type LogContext = Pick<
     BotContext,
@@ -135,6 +136,13 @@ export class Logger {
         })
         if (consoleAllowed && !machineChannel) {
             writeConsoleLog(level, cleanMsg, logColor)
+        }
+
+        try {
+            cleanupOldLogsIfPrimary()
+            appendLogFileLine(cleanMsg)
+        } catch {
+            // File logging is best-effort and must never interrupt console, Control API or webhook output.
         }
 
         if (!webhookAllowed || level === 'debug') return
