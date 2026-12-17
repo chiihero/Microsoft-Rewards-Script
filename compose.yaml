@@ -4,6 +4,7 @@ services:
             context: .
             args:
                 BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+                DEBIAN_MIRROR: ${DEBIAN_MIRROR:-deb.debian.org}
         image: microsoft-rewards-script:${IMAGE_TAG:-china-v5}
         container_name: microsoft-rewards-script
         restart: unless-stopped

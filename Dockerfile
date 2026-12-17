@@ -16,6 +16,8 @@ RUN rm -rf node_modules \
 
 FROM node:24-bookworm-slim AS runtime
 
+ARG DEBIAN_MIRROR=deb.debian.org
+
 WORKDIR /usr/src/microsoft-rewards-script
 ENV NODE_ENV=production \
     TZ=UTC \
@@ -23,7 +25,16 @@ ENV NODE_ENV=production \
     FORCE_HEADLESS=1 \
     NODE_OPTIONS=--disable-warning=ExperimentalWarning
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN set -eux; \
+    if [ "${DEBIAN_MIRROR}" != "deb.debian.org" ]; then \
+        for f in /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources; do \
+            if [ -f "$f" ]; then \
+                sed -i -e "s|deb.debian.org|${DEBIAN_MIRROR}|g" \
+                       -e "s|security.debian.org|${DEBIAN_MIRROR}|g" "$f"; \
+            fi; \
+        done; \
+    fi; \
+    apt-get update && apt-get install -y --no-install-recommends \
     cron tzdata ca-certificates procps util-linux tini \
     && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
