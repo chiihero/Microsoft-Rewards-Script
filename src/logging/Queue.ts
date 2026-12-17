@@ -7,6 +7,11 @@ interface IdleQueue {
     onIdle(): Promise<void>
 }
 
+export interface EnqueueNotificationOptions {
+    /** Run summaries must not be dropped by ordinary notification volume and go to the front. */
+    summary?: boolean
+}
+
 export function createNotificationQueue(): PQueue {
     return new PQueue({
         concurrency: 1,
@@ -19,12 +24,13 @@ export function createNotificationQueue(): PQueue {
 export async function enqueueNotification(
     queue: PQueue,
     channel: string,
-    content: string,
+    _content: string,
     level: LogLevel,
-    request: HttpRequestConfig
+    request: HttpRequestConfig,
+    options: EnqueueNotificationOptions = {}
 ): Promise<void> {
-    const summary = /\[(RUN-END|ACCOUNT-END)\]/.test(content)
-    if (queue.size >= (summary ? 120 : 100)) {
+    const summary = options.summary === true
+    if (!summary && queue.size >= 100) {
         logSystemMessage('warn', 'NOTIFICATIONS', `${channel} queue full; message dropped.`)
         return
     }
@@ -51,7 +57,7 @@ export async function enqueueNotification(
                 }
             }
         },
-        { priority: summary ? 10 : level === 'error' ? 5 : 0 }
+        { priority: summary ? 20 : level === 'error' ? 5 : 0 }
     )
 }
 

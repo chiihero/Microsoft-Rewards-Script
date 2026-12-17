@@ -8,6 +8,7 @@ import RewardsPageParser, { type PageSnapshot, type StreakState } from '../rewar
 import { createAppIdentity, type AppIdentity } from '../rewards/app/AppIdentity'
 import { AppPlatformClient } from '../rewards/app/AppPlatformClient'
 import { Logger } from '../logging/Logger'
+import { RunFinalizer } from './RunFinalizer'
 import Utils from '../util/Utils'
 import type { Config } from '../config/Config'
 import { resolveAccountLocale, type AccountLocale } from '../util/Locale'
@@ -49,6 +50,7 @@ export class BotContext {
     readonly accountState = new AccountState()
 
     readonly logger: Logger
+    readonly runFinalizer: RunFinalizer
     readonly utils: Utils
     readonly activities: Activities
     readonly browser: {
@@ -102,6 +104,7 @@ export class BotContext {
         }
         this.accountLocale = resolveAccountLocale({ langCode: 'en', geoLocale: 'US' })
         this.logger = new Logger(this)
+        this.runFinalizer = new RunFinalizer(this)
         this.cookies = { mobile: [], desktop: [] }
         this.utils = new Utils(() => this.signal)
         this.searchManager = new SearchManager(this)

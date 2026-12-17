@@ -1,4 +1,4 @@
-import { logAccountResult, logRunResult } from '../logging/RunSummary'
+import { logAccountResult } from '../logging/RunSummary'
 import type { WorkflowFactory } from './AccountWorkflow'
 import { setTimeout as delay } from 'node:timers/promises'
 import cluster, { type Worker } from 'node:cluster'
@@ -11,12 +11,13 @@ import { loadAccounts } from '../config/Load'
 import { loadResolvedRegion } from '../session/SessionStore'
 import { resolveAccountLocale } from '../util/Locale'
 import { formatBuildTime, formatBuildVersion } from '../util/BuildInfo'
-import { markAccountCompleted, shouldSkipAccountToday, waitForQuietHours } from '../util/Humanize'
+import { shouldSkipAccountToday, waitForQuietHours } from '../util/Humanize'
 import HttpClient from '../network/HttpClient'
 import { sendNotifications } from '../logging/Notifications'
 import { flushRunResources } from './ProcessLifecycle'
 import { logExecutionMode } from './ExecutionModeLog'
 import { AccountRunner } from './AccountRunner'
+import { getRunExitCode } from './RunFinalizer'
 
 export class RunCoordinator {
     private accounts: Account[] = []
@@ -42,6 +43,10 @@ export class RunCoordinator {
         const runStartTime = Date.now()
 
         if (cluster.isPrimary) {
+            this.bot.runFinalizer.begin(
+                this.accounts.map(account => account.email),
+                runStartTime
+            )
             const builtAt = formatBuildTime()
             this.bot.logger.info(
                 'main',
@@ -51,34 +56,41 @@ export class RunCoordinator {
             )
         }
 
-        if (this.bot.config.clusters > 1) {
-            if (cluster.isPrimary) {
-                await this.runMaster(runStartTime)
+        try {
+            if (this.bot.config.clusters > 1) {
+                if (cluster.isPrimary) {
+                    await this.runMaster()
+                } else {
+                    this.runWorker()
+                }
             } else {
-                this.runWorker(runStartTime)
+                await this.runTasks(this.accounts)
             }
-        } else {
-            await this.runTasks(this.accounts, runStartTime)
+        } catch (error) {
+            if (cluster.isPrimary) await this.finalizeRun(error instanceof Error ? error.message : String(error))
+            throw error
         }
+        if (cluster.isPrimary) await this.finalizeRun()
     }
 
-    private async runMaster(runStartTime: number): Promise<void> {
+    private async finalizeRun(reason?: string): Promise<void> {
+        const interrupted = this.bot.cancellation.signal.aborted
+        const snapshot = this.bot.runFinalizer.finalize({ interrupted, reason })
+        if (!snapshot) return
+        process.exitCode = getRunExitCode(snapshot)
+        await flushRunResources()
+    }
+
+    private async runMaster(): Promise<void> {
         void this.bot.logger.debug('main', 'CLUSTER-PRIMARY', `Primary process started | PID: ${process.pid}`)
 
         const rawChunks = this.bot.utils.chunkArray(this.accounts, this.bot.config.clusters)
         const accountChunks = rawChunks.filter(c => c && c.length > 0)
         this.activeWorkers = accountChunks.length
 
-        const allAccountStats: AccountStats[] = []
-        let hadWorkerFailure = false
         const assigned = new Map<number, Account[]>()
 
-        if (!accountChunks.length) {
-            logRunResult(this.bot.logger, this.accounts.length, [], runStartTime, this.bot.cancellation.signal.aborted)
-            await flushRunResources()
-            process.exitCode = this.bot.cancellation.signal.aborted ? 143 : 0
-            return
-        }
+        if (!accountChunks.length) return
         this.exitedWorkers = []
         let complete!: () => void
         let fail!: (error: unknown) => void
@@ -95,29 +107,11 @@ export class RunCoordinator {
 
             this.exitedWorkers.push(pid)
             this.activeWorkers -= 1
-            for (const account of assigned.get(pid) ?? []) {
-                if (!allAccountStats.some(stat => stat.email === account.email)) {
-                    hadWorkerFailure = true
-                    const stats: AccountStats = {
-                        email: account.email,
-                        initialPoints: 0,
-                        finalPoints: 0,
-                        collectedPoints: 0,
-                        pointsKnown: false,
-                        duration: 0,
-                        success: false,
-                        status: 'failed',
-                        error: 'Worker exited before reporting account results'
-                    }
-                    allAccountStats.push(stats)
-                    logAccountResult(this.bot, stats)
-                }
-            }
+            for (const account of assigned.get(pid) ?? [])
+                this.bot.runFinalizer.recordMissing(account.email, 'Worker exited before reporting account results')
 
             const failed = (code ?? 0) !== 0 || Boolean(signal)
-            if (failed) {
-                hadWorkerFailure = true
-            }
+            if (failed) this.bot.runFinalizer.flagPartial()
 
             this.bot.logger[failed ? 'warn' : 'debug'](
                 'main',
@@ -126,19 +120,8 @@ export class RunCoordinator {
             )
 
             if (this.activeWorkers <= 0) {
-                logRunResult(
-                    this.bot.logger,
-                    this.accounts.length,
-                    allAccountStats,
-                    runStartTime,
-                    hadWorkerFailure || this.bot.cancellation.signal.aborted
-                )
-
-                await flushRunResources()
-
                 cluster.removeListener('exit', exitListener)
                 cluster.removeListener('disconnect', disconnectListener)
-                process.exitCode = this.bot.cancellation.signal.aborted ? 143 : hadWorkerFailure ? 1 : 0
                 complete()
             }
         }
@@ -161,11 +144,11 @@ export class RunCoordinator {
 
             const worker = cluster.fork()
             if (worker.process.pid) assigned.set(worker.process.pid, chunk)
-            worker.send?.({ chunk, runStartTime })
+            worker.send?.({ chunk })
 
             worker.on('message', (msg: { __ipcLog?: IpcLog; __stats?: AccountStats[] }) => {
                 if (msg.__stats) {
-                    allAccountStats.push(...msg.__stats)
+                    for (const stats of msg.__stats) this.bot.runFinalizer.record(stats)
                 }
 
                 const log = msg.__ipcLog
@@ -181,14 +164,14 @@ export class RunCoordinator {
         await completion
     }
 
-    private runWorker(runStartTimeFromMaster?: number): void {
+    private runWorker(): void {
         void this.bot.logger.debug('main', 'CLUSTER-WORKER-START', `Worker spawned | PID: ${process.pid}`)
 
         let receivedChunk = false
-        process.on('message', async (message: { chunk?: Account[]; runStartTime?: number }) => {
+        process.on('message', async (message: { chunk?: Account[] }) => {
             if (receivedChunk || !Array.isArray(message?.chunk)) return
             receivedChunk = true
-            const { chunk, runStartTime } = message
+            const { chunk } = message
             void this.bot.logger.debug(
                 'main',
                 'CLUSTER-WORKER-TASK',
@@ -196,7 +179,7 @@ export class RunCoordinator {
             )
 
             try {
-                const stats = await this.runTasks(chunk, runStartTime ?? runStartTimeFromMaster ?? Date.now())
+                const stats = await this.runTasks(chunk)
 
                 if (process.send) {
                     await new Promise<void>((resolve, reject) =>
@@ -219,7 +202,7 @@ export class RunCoordinator {
         })
     }
 
-    private async runTasks(accounts: Account[], runStartTime: number): Promise<AccountStats[]> {
+    private async runTasks(accounts: Account[]): Promise<AccountStats[]> {
         const accountStats: AccountStats[] = []
 
         for (const [accountIndex, account] of accounts.entries()) {
@@ -254,6 +237,7 @@ export class RunCoordinator {
                 }
                 accountStats.push(skipped)
                 logAccountResult(this.bot, skipped)
+                this.bot.runFinalizer.record(skipped)
                 continue
             }
 
@@ -339,6 +323,7 @@ export class RunCoordinator {
                         }
                         accountStats.push(stats)
                         logAccountResult(this.bot, stats)
+                        this.bot.runFinalizer.record(stats)
                     } else {
                         const stats: AccountStats = {
                             email: accountEmail,
@@ -355,7 +340,7 @@ export class RunCoordinator {
                         }
                         accountStats.push(stats)
                         logAccountResult(this.bot, stats)
-                        if (stats.status === 'completed') markAccountCompleted(accountEmail)
+                        this.bot.runFinalizer.record(stats)
                     }
                 } else {
                     const initialPoints = this.bot.accountState.initialBalance ?? 0
@@ -375,6 +360,7 @@ export class RunCoordinator {
                     }
                     accountStats.push(stats)
                     logAccountResult(this.bot, stats)
+                    this.bot.runFinalizer.record(stats)
                 }
             } catch (error) {
                 const durationSeconds = ((Date.now() - accountStartTime) / 1000).toFixed(1)
@@ -397,20 +383,8 @@ export class RunCoordinator {
                 }
                 accountStats.push(stats)
                 logAccountResult(this.bot, stats)
+                this.bot.runFinalizer.record(stats)
             }
-        }
-
-        if (this.bot.config.clusters <= 1 && cluster.isPrimary) {
-            logRunResult(
-                this.bot.logger,
-                this.accounts.length,
-                accountStats,
-                runStartTime,
-                this.bot.cancellation.signal.aborted
-            )
-
-            await flushRunResources()
-            process.exitCode = this.bot.cancellation.signal.aborted ? 143 : 0
         }
 
         return accountStats

@@ -1,12 +1,12 @@
 import cluster from 'node:cluster'
 import { once } from 'node:events'
 import type { BotContext } from './BotContext'
-import { flushNotifications } from '../logging/Notifications'
+import { flushNotifications, NOTIFICATION_FLUSH_TIMEOUT_MS } from '../logging/Notifications'
 import { closeSessionStore } from '../session/SessionStore'
 import { flushDiagnostics } from '../util/ErrorDiagnostic'
 import { isBrowserClosedError } from '../util/Utils'
 
-export async function flushRunResources(timeoutMs = 5000): Promise<void> {
+export async function flushRunResources(timeoutMs = NOTIFICATION_FLUSH_TIMEOUT_MS): Promise<void> {
     await flushNotifications(timeoutMs)
     await flushDiagnostics()
     closeSessionStore()
@@ -23,7 +23,9 @@ export function installProcessLifecycle(bot: BotContext): void {
         shuttingDown = true
         process.exitCode = code
         bot.cancellation.abort(new Error('Run cancelled'))
-        const deadline = setTimeout(() => process.exit(code), 15000)
+        // Leave enough time for the final summary and queued pushes before the hard exit.
+        bot.runFinalizer.finalize({ interrupted: true, reason })
+        const deadline = setTimeout(() => process.exit(code), NOTIFICATION_FLUSH_TIMEOUT_MS + 30000)
         deadline.unref()
         bot.logger.warn('main', 'PROCESS', `${reason}; closing sessions and flushing output`)
         const workers = cluster.isPrimary

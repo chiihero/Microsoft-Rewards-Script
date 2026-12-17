@@ -1,11 +1,16 @@
 import type { HttpRequestConfig } from '../network/HttpClient'
 import type { WebhookServerChanConfig } from '../config/Config'
 import type { LogLevel } from './Logger'
-import { createNotificationQueue, enqueueNotification, flushQueue } from './Queue'
+import { createNotificationQueue, enqueueNotification, flushQueue, type EnqueueNotificationOptions } from './Queue'
 
 const serverChanQueue = createNotificationQueue()
 
-export async function sendServerChan(config: WebhookServerChanConfig, content: string, level: LogLevel): Promise<void> {
+export async function sendServerChan(
+    config: WebhookServerChanConfig,
+    content: string,
+    level: LogLevel,
+    options: EnqueueNotificationOptions = {}
+): Promise<void> {
     if (!config?.sendKey) return
 
     const request: HttpRequestConfig = {
@@ -19,7 +24,7 @@ export async function sendServerChan(config: WebhookServerChanConfig, content: s
         timeout: 10000
     }
 
-    await enqueueNotification(serverChanQueue, 'ServerChan', content, level, request)
+    await enqueueNotification(serverChanQueue, 'ServerChan', content, level, request, options)
 }
 
 export function flushServerChanQueue(timeoutMs = 5000): Promise<void> {

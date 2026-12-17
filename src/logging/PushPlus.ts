@@ -1,11 +1,16 @@
 import type { HttpRequestConfig } from '../network/HttpClient'
 import type { WebhookPushPlusConfig } from '../config/Config'
 import type { LogLevel } from './Logger'
-import { createNotificationQueue, enqueueNotification, flushQueue } from './Queue'
+import { createNotificationQueue, enqueueNotification, flushQueue, type EnqueueNotificationOptions } from './Queue'
 
 const pushPlusQueue = createNotificationQueue()
 
-export async function sendPushPlus(config: WebhookPushPlusConfig, content: string, level: LogLevel): Promise<void> {
+export async function sendPushPlus(
+    config: WebhookPushPlusConfig,
+    content: string,
+    level: LogLevel,
+    options: EnqueueNotificationOptions = {}
+): Promise<void> {
     if (!config?.token) return
 
     const request: HttpRequestConfig = {
@@ -22,7 +27,7 @@ export async function sendPushPlus(config: WebhookPushPlusConfig, content: strin
         timeout: 10000
     }
 
-    await enqueueNotification(pushPlusQueue, 'PushPlus', content, level, request)
+    await enqueueNotification(pushPlusQueue, 'PushPlus', content, level, request, options)
 }
 
 export function flushPushPlusQueue(timeoutMs = 5000): Promise<void> {
