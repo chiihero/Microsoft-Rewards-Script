@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { Config } from '../config/Config'
 import type { Platform } from '../logging/Logger'
+import { getProjectRoot } from '../../scripts/lib/projectFiles.cjs'
 
 const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
 
@@ -100,11 +101,25 @@ export function getSearchTargetRatio(config: HumanizeSource): number {
     return min + Math.random() * (max - min)
 }
 
+/** 每轮 Read to Earn 的尝试篇数；Humanize 关闭时保持 V5 的 20 次上限 */
+export function getReadToEarnArticleLimit(config: HumanizeSource, defaultLimit = 20): number {
+    const fallback = Math.max(1, Math.floor(Number(defaultLimit) || 20))
+    if (!enabled(config)) return fallback
+    const range = humanizeConfig(config)?.readToEarnArticles
+    if (!range) return fallback
+
+    const rawMin = Number(range.min)
+    const rawMax = Number(range.max)
+    const min = Number.isFinite(rawMin) ? Math.max(1, Math.floor(rawMin)) : fallback
+    const max = Number.isFinite(rawMax) ? Math.max(min, Math.floor(rawMax)) : Math.max(min, fallback)
+    return min + Math.floor(Math.random() * (max - min + 1))
+}
+
 // ---------- 当天去重（skipWhenCompletedToday） ----------
 
 /** 记录「某账户今天已成功跑完」的状态文件，可用 HUMANIZE_STATE_FILE 覆盖（便于测试） */
 function stateFile(): string {
-    return process.env.HUMANIZE_STATE_FILE || path.join('logs', 'humanize-state.json')
+    return process.env.HUMANIZE_STATE_FILE || path.join(getProjectRoot(__dirname), 'logs', 'humanize-state.json')
 }
 
 function localDateKey(now: Date): string {

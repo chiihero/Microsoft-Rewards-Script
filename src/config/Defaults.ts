@@ -62,6 +62,7 @@ export const defaultConfig: Config = {
         enabled: false,
         quietHours: [{ days: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], start: '12:00', end: '14:30' }],
         searchTargetRatio: { min: 0.85, max: 1 },
+        readToEarnArticles: { min: 7, max: 10 },
         skipWhenCompletedToday: false
     },
     webhook: {

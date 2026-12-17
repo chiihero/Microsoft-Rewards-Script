@@ -2,8 +2,9 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 require('../../node_modules/ts-node/register/transpile-only.js')
 
-const { quietWaitMs, getSearchTargetRatio } = require('../../src/util/Humanize.ts')
+const { quietWaitMs, getSearchTargetRatio, getReadToEarnArticleLimit } = require('../../src/util/Humanize.ts')
 const { validateConfig } = require('../../src/config/Validator.ts')
+const { resolveConfigOverrides } = require('../../src/config/ConfigEnvOverrides.ts')
 
 function humanizeConfig(overrides = {}) {
     return {
@@ -150,4 +151,64 @@ test('a corrupt state file is treated as empty instead of throwing', () => {
         markAccountCompleted('a@b.com', new Date(2026, 10, 20, 8, 0, 0))
         assert.equal(shouldSkipAccountToday(config, 'a@b.com', new Date(2026, 10, 20, 8, 0, 0)), true)
     })
+})
+
+test('Read to Earn article count uses the V4-compatible range only when humanize is enabled', () => {
+    const config = { humanize: { enabled: true, readToEarnArticles: { min: 7, max: 10 } } }
+    const originalRandom = Math.random
+    try {
+        Math.random = () => 0
+        assert.equal(getReadToEarnArticleLimit(config), 7)
+        Math.random = () => 0.999999
+        assert.equal(getReadToEarnArticleLimit(config), 10)
+    } finally {
+        Math.random = originalRandom
+    }
+
+    config.humanize.enabled = false
+    assert.equal(getReadToEarnArticleLimit(config), 20)
+    assert.equal(getReadToEarnArticleLimit(config, 10), 10)
+    assert.equal(getReadToEarnArticleLimit({ humanize: { enabled: true } }), 20)
+})
+
+test('Humanize env overrides cover the article range and invalid ranges fall back to defaults', () => {
+    const base = structuredClone(require('../../config.example.json'))
+    base.humanize.enabled = false
+    const config = resolveConfigOverrides(base, {
+        CONFIG_HUMANIZE_ENABLED: 'true',
+        CONFIG_HUMANIZE_READ_TO_EARN_MIN: '8',
+        CONFIG_HUMANIZE_READ_TO_EARN_MAX: '12'
+    })
+    assert.equal(config.humanize.enabled, true)
+    assert.deepEqual(config.humanize.readToEarnArticles, { min: 8, max: 12 })
+
+    const allSix = resolveConfigOverrides(base, {
+        CONFIG_HUMANIZE_ENABLED: 'true',
+        CONFIG_HUMANIZE_SKIP_WHEN_COMPLETED: 'true',
+        CONFIG_HUMANIZE_SEARCH_TARGET_RATIO_MIN: '0.5',
+        CONFIG_HUMANIZE_SEARCH_TARGET_RATIO_MAX: '0.75',
+        CONFIG_HUMANIZE_READ_TO_EARN_MIN: '3',
+        CONFIG_HUMANIZE_READ_TO_EARN_MAX: '5'
+    })
+    assert.equal(allSix.humanize.enabled, true)
+    assert.equal(allSix.humanize.skipWhenCompletedToday, true)
+    assert.deepEqual(allSix.humanize.searchTargetRatio, { min: 0.5, max: 0.75 })
+    assert.deepEqual(allSix.humanize.readToEarnArticles, { min: 3, max: 5 })
+
+    // A sparse legacy config must inherit the new defaults before applying env overrides.
+    const sparse = structuredClone(base)
+    delete sparse.humanize
+    const sparseConfig = resolveConfigOverrides(sparse, {
+        CONFIG_HUMANIZE_ENABLED: 'true',
+        CONFIG_HUMANIZE_SKIP_WHEN_COMPLETED: 'true'
+    })
+    assert.equal(sparseConfig.humanize.enabled, true)
+    assert.equal(sparseConfig.humanize.skipWhenCompletedToday, true)
+    assert.deepEqual(sparseConfig.humanize.readToEarnArticles, { min: 7, max: 10 })
+
+    const invalid = structuredClone(base)
+    invalid.humanize.readToEarnArticles = { min: 9, max: 8 }
+    assert.deepEqual(validateConfig(invalid).humanize.readToEarnArticles, { min: 7, max: 10 })
+    invalid.humanize.readToEarnArticles = { min: 0, max: 8 }
+    assert.deepEqual(validateConfig(invalid).humanize.readToEarnArticles, { min: 7, max: 8 })
 })

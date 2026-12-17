@@ -10,6 +10,7 @@ import { activityFailure, activityResult, type ActivityResult } from '../../shar
 import { BaseActivity } from '../../shared/activities/BaseActivity'
 import { pointValue } from '../../shared/PointAccounting'
 import { logReadToEarnCredit, logReadToEarnRetry } from '../../../logging/ReadToEarnLog'
+import { getReadToEarnArticleLimit } from '../../../util/Humanize'
 
 const MAX_BROWSER_READS_PER_RUN = 20
 const MAX_FEED_SCROLLS = 8
@@ -24,6 +25,24 @@ type FeedArticle = {
     title: string
 }
 
+export function mergeBrowserFallbackResult(
+    apiResult: ActivityResult,
+    browserReads: number,
+    browserPoints: number,
+    browserPointsKnown: boolean
+): ActivityResult {
+    const pointsKnown = browserPointsKnown && apiResult.pointsKnown !== false
+    return {
+        ...apiResult,
+        // If the fallback finds the offer already complete after confirmed browser reads,
+        // the run made progress and must not be reported as skipped.
+        status: browserReads > 0 && apiResult.status === 'skipped' ? 'confirmed' : apiResult.status,
+        reason: `browser-fallback-${apiResult.reason}`,
+        pointsGained: pointsKnown ? browserPoints + apiResult.pointsGained : 0,
+        pointsKnown
+    }
+}
+
 export class BrowserReadToEarn extends BaseActivity {
     async run(promotion: Promotion): Promise<ActivityResult> {
         const offerId = appOfferId(promotion)
@@ -35,6 +54,8 @@ export class BrowserReadToEarn extends BaseActivity {
         if (isAppPromotionComplete(current)) return activityResult('skipped', 'already-complete', offerId)
 
         const startProgress = pointValue(current.attributes.pointprogress)
+        const attemptBudget = getReadToEarnArticleLimit(this.bot.config, MAX_BROWSER_READS_PER_RUN)
+        let attemptsUsed = 0
         let browserPoints = 0
         let browserPointsKnown = true
         let browserReads = 0
@@ -46,7 +67,7 @@ export class BrowserReadToEarn extends BaseActivity {
         try {
             await this.openFeed(task.page)
 
-            for (let read = 1; read <= MAX_BROWSER_READS_PER_RUN; read++) {
+            for (let read = 1; read <= attemptBudget; read++) {
                 this.bot.signal.throwIfAborted()
                 const before = current
                 const beforeBalance = dashboard.response.balance
@@ -59,10 +80,19 @@ export class BrowserReadToEarn extends BaseActivity {
                         'READ-TO-EARN',
                         'No unused MSN feed article card was available; falling back to the app API'
                     )
-                    return await this.fallback(promotion, browserReads, browserPoints, browserPointsKnown)
+                    return await this.fallback(
+                        promotion,
+                        browserReads,
+                        browserPoints,
+                        browserPointsKnown,
+                        attemptBudget - attemptsUsed,
+                        attemptBudget
+                    )
                 }
 
                 seenArticles.add(article.key)
+                // An article selection starts a real read attempt, whether it succeeds, fails or stays unverified.
+                attemptsUsed++
                 this.bot.logger.info(
                     true,
                     'READ-TO-EARN',
@@ -80,7 +110,14 @@ export class BrowserReadToEarn extends BaseActivity {
                         'MSN feed article could not be read; trying the app API instead'
                     )
                     this.bot.logger.debug(true, 'READ-TO-EARN', error instanceof Error ? error : String(error))
-                    return await this.fallback(promotion, browserReads, browserPoints, browserPointsKnown)
+                    return await this.fallback(
+                        promotion,
+                        browserReads,
+                        browserPoints,
+                        browserPointsKnown,
+                        attemptBudget - attemptsUsed,
+                        attemptBudget
+                    )
                 }
 
                 const verified = await this.bot.appPlatform.verifyActivity(before, {}, this.bot.appIdentity.channel, {
@@ -123,7 +160,14 @@ export class BrowserReadToEarn extends BaseActivity {
                             ` | reason=${verified.reason}`
                     )
                     if (unverifiedReads >= MAX_UNVERIFIED_BROWSER_READS) {
-                        return await this.fallback(promotion, browserReads, browserPoints, browserPointsKnown)
+                        return await this.fallback(
+                            promotion,
+                            browserReads,
+                            browserPoints,
+                            browserPointsKnown,
+                            attemptBudget - attemptsUsed,
+                            attemptBudget
+                        )
                     }
                     await this.ensureFeed(task.page)
                     continue
@@ -158,18 +202,40 @@ export class BrowserReadToEarn extends BaseActivity {
                         'READ-TO-EARN',
                         'Browser read was verified but the offer could not be refreshed; using API fallback to reconcile state'
                     )
-                    return await this.fallback(promotion, browserReads, browserPoints, browserPointsKnown)
+                    return await this.fallback(
+                        promotion,
+                        browserReads,
+                        browserPoints,
+                        browserPointsKnown,
+                        attemptBudget - attemptsUsed,
+                        attemptBudget
+                    )
                 }
 
                 await this.ensureFeed(task.page)
             }
 
-            return await this.fallback(promotion, browserReads, browserPoints, browserPointsKnown)
+            return await this.fallback(
+                promotion,
+                browserReads,
+                browserPoints,
+                browserPointsKnown,
+                attemptBudget - attemptsUsed,
+                attemptBudget
+            )
         } catch (error) {
             this.bot.signal.throwIfAborted()
             this.bot.logger.info(true, 'READ-TO-EARN', 'Browser Read to Earn unavailable; trying the app API instead')
             this.bot.logger.debug(true, 'READ-TO-EARN', error instanceof Error ? error : String(error))
-            return await this.fallback(promotion, browserReads, browserPoints, browserPointsKnown, error)
+            return await this.fallback(
+                promotion,
+                browserReads,
+                browserPoints,
+                browserPointsKnown,
+                attemptBudget - attemptsUsed,
+                attemptBudget,
+                error
+            )
         } finally {
             await task.close()
         }
@@ -180,12 +246,32 @@ export class BrowserReadToEarn extends BaseActivity {
         browserReads: number,
         browserPoints: number,
         browserPointsKnown: boolean,
+        remainingBudget: number,
+        attemptBudget: number,
         browserError?: unknown
     ): Promise<ActivityResult> {
+        if (remainingBudget <= 0) {
+            this.bot.logger.info(
+                true,
+                'READ-TO-EARN',
+                `Read to Earn attempt budget exhausted; skipping API fallback` +
+                    ` | browserReads=${browserReads} | budget=${attemptBudget}`
+            )
+            const result = activityResult(
+                browserReads > 0 ? 'confirmed' : 'unconfirmed',
+                browserReads > 0 ? 'read-to-earn-budget-reached' : 'read-to-earn-no-progress',
+                appOfferId(promotion),
+                browserPointsKnown ? browserPoints : null
+            )
+            this.logSummary(result, browserReads, null, null, false)
+            return result
+        }
+
         this.bot.logger.info(
             true,
             'READ-TO-EARN',
             `Using Read to Earn API fallback | browserReads=${browserReads}` +
+                ` | remainingBudget=${remainingBudget}` +
                 (browserError
                     ? ` | browserReason=${browserError instanceof Error ? browserError.message : String(browserError)}`
                     : '')
@@ -193,19 +279,13 @@ export class BrowserReadToEarn extends BaseActivity {
 
         let apiResult: ActivityResult
         try {
-            apiResult = await new ApiReadToEarn(this.bot).run(promotion)
+            apiResult = await new ApiReadToEarn(this.bot).run(promotion, remainingBudget)
         } catch (error) {
             this.bot.signal.throwIfAborted()
             apiResult = activityFailure(error, appOfferId(promotion))
         }
 
-        const pointsKnown = browserPointsKnown && apiResult.pointsKnown !== false
-        const combined: ActivityResult = {
-            ...apiResult,
-            reason: `browser-fallback-${apiResult.reason}`,
-            pointsGained: pointsKnown ? browserPoints + apiResult.pointsGained : 0,
-            pointsKnown
-        }
+        const combined = mergeBrowserFallbackResult(apiResult, browserReads, browserPoints, browserPointsKnown)
         this.logSummary(combined, browserReads, null, null, true)
         return combined
     }

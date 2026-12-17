@@ -61,6 +61,14 @@ export const ENV_OVERRIDES: EnvOverrideEntry[] = [
     { env: 'CONFIG_SEARCH_QUERY_ENGINES', path: 'searchSettings.queryEngines', type: 'array' },
     { env: 'CONFIG_SEARCH_ON_BING_LOCAL', path: 'searchOnBingLocalQueries', type: 'bool' },
 
+    // Humanize
+    { env: 'CONFIG_HUMANIZE_ENABLED', path: 'humanize.enabled', type: 'bool' },
+    { env: 'CONFIG_HUMANIZE_SKIP_WHEN_COMPLETED', path: 'humanize.skipWhenCompletedToday', type: 'bool' },
+    { env: 'CONFIG_HUMANIZE_SEARCH_TARGET_RATIO_MIN', path: 'humanize.searchTargetRatio.min', type: 'number' },
+    { env: 'CONFIG_HUMANIZE_SEARCH_TARGET_RATIO_MAX', path: 'humanize.searchTargetRatio.max', type: 'number' },
+    { env: 'CONFIG_HUMANIZE_READ_TO_EARN_MIN', path: 'humanize.readToEarnArticles.min', type: 'number' },
+    { env: 'CONFIG_HUMANIZE_READ_TO_EARN_MAX', path: 'humanize.readToEarnArticles.max', type: 'number' },
+
     // Activities
     { env: 'CONFIG_ACTIVITY_URL_REWARD', path: 'activities.urlReward', type: 'bool' },
     { env: 'CONFIG_ACTIVITY_SEARCH_ON_BING', path: 'activities.searchOnBing', type: 'bool' },
@@ -210,7 +218,9 @@ export function resolveConfigOverrides(
 ): Config {
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Config must be a JSON object')
     const config = structuredClone(data) as Record<string, unknown>
-    for (const override of [...computeOverrides(env).applied, ...computeForcedOverrides(env)]) {
+    const { applied, errors } = computeOverrides(env)
+    for (const error of errors) logSystemMessage('warn', 'CONFIG-OVERRIDES', error.message)
+    for (const override of [...applied, ...computeForcedOverrides(env)]) {
         setConfigOverride(config, override.path, override.value)
     }
     return validateConfig(config, options)

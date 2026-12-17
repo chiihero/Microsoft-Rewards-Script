@@ -5,12 +5,20 @@ import { BaseActivity } from '../../shared/activities/BaseActivity'
 import { activityFailure, activityResult, type ActivityResult } from '../../shared/ActivityResult'
 import { pointValue } from '../../shared/PointAccounting'
 import { logReadToEarnCredit, logReadToEarnRetry, readToEarnSkippedMessage } from '../../../logging/ReadToEarnLog'
+import { getReadToEarnArticleLimit } from '../../../util/Humanize'
 
 const MAX_READ_REPORTS_PER_RUN = 20
 
 export class ApiReadToEarn extends BaseActivity {
-    async run(promotion: Promotion): Promise<ActivityResult> {
+    async run(
+        promotion: Promotion,
+        maxReports: number = getReadToEarnArticleLimit(this.bot.config, MAX_READ_REPORTS_PER_RUN)
+    ): Promise<ActivityResult> {
         const offerId = appOfferId(promotion)
+        const requestedReports = Math.floor(Number(maxReports))
+        const reportBudget = Number.isFinite(requestedReports)
+            ? Math.max(0, requestedReports)
+            : getReadToEarnArticleLimit(this.bot.config, MAX_READ_REPORTS_PER_RUN)
         if (!this.bot.accessTokens.mobile) return activityResult('unconfirmed', 'app-token-unavailable', offerId)
 
         const baseline = await this.bot.appPlatform.getDashboard()
@@ -31,10 +39,10 @@ export class ApiReadToEarn extends BaseActivity {
             'READ-TO-EARN',
             `Starting Read to Earn | transport=api | offerId=${offerId}` +
                 ` | progress=${startProgress ?? 'unknown'}/${pointMax ?? 'unknown'}` +
-                ` | currentBalance=${currentBalance}`
+                ` | currentBalance=${currentBalance} | maxReports=${reportBudget}`
         )
 
-        for (let report = 1; report <= MAX_READ_REPORTS_PER_RUN; report++) {
+        for (let report = 1; report <= reportBudget; report++) {
             this.bot.signal.throwIfAborted()
             const before = current
             const beforeProgress = pointValue(before.attributes.pointprogress)
@@ -160,7 +168,7 @@ export class ApiReadToEarn extends BaseActivity {
                 return finalResult
             }
 
-            if (report < MAX_READ_REPORTS_PER_RUN) {
+            if (report < reportBudget) {
                 const delay = this.bot.utils.randomDelay(
                     this.bot.config.searchSettings.readDelay.min,
                     this.bot.config.searchSettings.readDelay.max

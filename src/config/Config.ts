@@ -30,6 +30,8 @@ export interface HumanizeConfig {
     enabled: boolean
     quietHours: QuietHoursRule[]
     searchTargetRatio: ConfigRatio
+    /** 每轮 Read to Earn 的随机尝试篇数（仅 Humanize 开启时生效） */
+    readToEarnArticles: ConfigRatio
     /** 当天已成功跑过就跳过该账户（按邮箱记日期，默认关闭） */
     skipWhenCompletedToday?: boolean
 }

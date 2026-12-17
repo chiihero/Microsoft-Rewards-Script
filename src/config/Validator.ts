@@ -158,11 +158,21 @@ const RatioRangeSchema = z
         if (range.max < range.min) ctx.addIssue({ code: 'custom', message: 'max must be >= min' })
     })
 
+const ReadToEarnRangeSchema = z
+    .strictObject({
+        min: z.number().int().min(1).max(100),
+        max: z.number().int().min(1).max(100)
+    })
+    .superRefine((range, ctx) => {
+        if (range.max < range.min) ctx.addIssue({ code: 'custom', message: 'max must be >= min' })
+    })
+
 const HumanizeSchema = z
     .strictObject({
         enabled: z.boolean(),
         quietHours: z.array(QuietHoursSchema),
         searchTargetRatio: RatioRangeSchema,
+        readToEarnArticles: ReadToEarnRangeSchema,
         skipWhenCompletedToday: z.boolean().default(false)
     })
     .optional()
