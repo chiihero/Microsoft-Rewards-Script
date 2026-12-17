@@ -10,7 +10,7 @@
 
 **基于 TypeScript · Patchright(Playwright) 的 V5 架构 · 微软奖励自动化脚本**
 
-针对国内用户本地化：✅ 中国热搜查询源（百度/头条/抖音/微博/知乎） · ✅ 常用日志中文显示 · ✅ PushPlus / Server酱微信推送 · ✅ Docker Chromium 下载走国内镜像
+针对国内用户本地化：✅ 中国热搜查询源（百度/头条/抖音/微博/知乎） · ✅ 常用日志中文显示 · ✅ PushPlus / Server酱运行汇总 · ✅ 按天文件日志 · ✅ Docker 支持 npmmirror 与可切换 Debian 镜像源
 
 </div>
 
@@ -71,14 +71,14 @@
 **国内本地化**
 
 - ✅ 常用日志短语中文显示，`logLanguage` 可在 `zh` 和 `en` 之间切换
-- ✅ PushPlus 和 Server酱（ServerChan）微信推送
-- ✅ 精简版 Humanize：静默时段、搜索目标比例、当天已完成后跳过
-- ✅ Docker 构建时 Chromium 走 npmmirror 国内镜像，默认时区 `Asia/Shanghai`
+- ✅ PushPlus 和 Server酱（ServerChan）每轮运行汇总微信推送
+- ✅ 精简版 Humanize：静默时段、搜索目标比例、Read-to-Earn 篇数范围、当天已完成后跳过
+- ✅ 控制台 + 按天文件日志（90 天清理）；Docker 构建时 Chromium 走 npmmirror，默认时区 `Asia/Shanghai`
 - ✅ 国内查询源、推送端点、签到和登录识别等适配，详见 [docs/v5-cn.md](docs/v5-cn.md)
 
 **通知**
 
-- ✅ PushPlus、Server酱、Discord、Telegram、ntfy 推送渠道，可同时开启多个
+- ✅ PushPlus、Server酱接收每轮运行汇总；Discord、Telegram、ntfy 接收逐条日志，可同时开启多个
 - ✅ 控制台日志过滤、Webhook 日志过滤
 
 ---
@@ -87,14 +87,14 @@
 
 本脚本支持两种部署方式，**按你的场景二选一即可**：
 
-| 维度           | 📦 Windows 直跑                         | 🐳 Docker                                      |
-| -------------- | --------------------------------------- | ---------------------------------------------- |
-| **配置方式**   | `.env`（账号）+ 根目录 `config.json`    | `.env`（账号）+ `config/config.json`（行为）   |
-| **调度**       | 手动 / Windows 计划任务                 | 内置 cron + Control API 保存的调度             |
-| **headless**   | 可配置（模板默认 `false`）              | 自动无头运行                                   |
-| **数据持久化** | `sessions/`                             | `./config/` + `./sessions/` + `./diagnostics/` |
-| **升级方式**   | `git pull` + `npm ci` + `npm run build` | 更新代码后 `docker compose up -d --build`      |
-| **前置要求**   | Node.js 24+                             | Docker + Docker Compose                        |
+| 维度           | 📦 Windows 直跑                         | 🐳 Docker                                                  |
+| -------------- | --------------------------------------- | ---------------------------------------------------------- |
+| **配置方式**   | `.env`（账号）+ 根目录 `config.json`    | `.env`（账号）+ `config/config.json`（行为）               |
+| **调度**       | 手动 / Windows 计划任务                 | 内置 cron + Control API 保存的调度                         |
+| **headless**   | 可配置（模板默认 `false`）              | 自动无头运行                                               |
+| **数据持久化** | `sessions/`                             | `./config/` + `./sessions/` + `./diagnostics/` + `./logs/` |
+| **升级方式**   | `git pull` + `npm ci` + `npm run build` | 更新代码后 `docker compose up -d --build`                  |
+| **前置要求**   | Node.js 24+                             | Docker + Docker Compose                                    |
 
 > ⚠️ **本地运行和 Docker 读取的配置文件不同**：根目录 `config.json` 供 `npm start` 使用；Docker 使用 `config/config.json`。修改其中一份不会同步到另一份。
 
@@ -102,7 +102,7 @@
 
 ## 📦 Windows 部署
 
-> ℹ️ 本分支目前**没有** V4-cn 的 `setup.bat` / `run.bat` 一键脚本，请按下面的手动步骤操作。命令以 PowerShell 为例；Git Bash 或 macOS / Linux 可将复制命令换成 `cp`。
+> ℹ️ 根目录提供与 V4-cn 对齐的 [setup.bat](setup.bat)（安装 Node.js / 依赖 / Chromium 并构建，首次运行需要联网）和 [run.bat](run.bat)（启动）。也可按下面的手动步骤操作。命令以 PowerShell 为例；Git Bash 或 macOS / Linux 可将复制命令换成 `cp`。
 
 <details open>
 <summary><b>🛠 手动部署（PowerShell）</b></summary>
@@ -240,8 +240,9 @@ Copy-Item config.example.json config/config.json
 - `RUN_ON_START`：容器启动时立即跑一次，默认 `true`
 - `SKIP_RANDOM_SLEEP`：是否跳过定时运行前的随机延迟，默认 `false`
 - `MIN_SLEEP_MINUTES` / `MAX_SLEEP_MINUTES` / `STUCK_PROCESS_TIMEOUT_HOURS`：可选的调度延迟和进程超时
-- `CONFIG_*`：覆盖 `config/config.json` 中的同名设置，例如 `CONFIG_SEARCH_QUERY_ENGINES=china,local`、`CONFIG_CHINA_API_APPKEY=...`、`CONFIG_PUSHPLUS_*`、`CONFIG_SERVERCHAN_*`
+- `CONFIG_*`：覆盖 `config/config.json` 中的同名设置，例如 `CONFIG_SEARCH_QUERY_ENGINES=china,local`、`CONFIG_CHINA_API_APPKEY=...`、`CONFIG_PUSHPLUS_*`、`CONFIG_SERVERCHAN_*`、`CONFIG_HUMANIZE_*`
 - `API_MODE`、`API_TOKEN` 等：可选 Control API，默认关闭，见[下一节](#️-控制-api-与面板)
+- `DEBIAN_MIRROR`：Docker 构建时 Debian apt 源的 hostname，默认 `deb.debian.org`（同时用于替换 `security.debian.org`）；国内构建可用 `DEBIAN_MIRROR=mirrors.tuna.tsinghua.edu.cn` 等镜像源，例如 `docker build --build-arg DEBIAN_MIRROR=mirrors.tuna.tsinghua.edu.cn -t ms-rewards:local .`
 
 > `env_file` 段已加载同目录 `.env`；若自行裁剪 `compose.yaml`，不要删除 `env_file`，否则容器读不到账号。`CONFIG_*` 环境变量会在启动时覆盖 `config/config.json` 中的对应值。
 
@@ -261,6 +262,7 @@ docker compose logs -f
 - `./config/`：配置文件和 API 保存的调度（例如 `config/schedule.json`）
 - `./sessions/`：登录会话
 - `./diagnostics/`：错误诊断
+- `./logs/`：按天日志（保留 90 天）和 `humanize-state.json`
 
 </details>
 
@@ -378,9 +380,9 @@ Control API 提供运行状态 / 积分 / 运行历史 / 日志、启动 / 停�
 | `workers.doDailyCheckIn`       | 每日签到                       | `true`     | `CONFIG_WORKER_DAILY_CHECKIN`        |
 | `workers.doReadToEarn`         | Read-to-Earn 文章阅读          | `true`     | `CONFIG_WORKER_READ_TO_EARN`         |
 | `workers.doActivateSearchPerk` | 搜索加成 perk 激活             | `true`     | `CONFIG_WORKER_ACTIVATE_SEARCH_PERK` |
-| `workers.doVisualSearch`       | 视觉搜索连击与搜索             | `true`     | `CONFIG_WORKER_VISUAL_SEARCH`        |
+| `workers.doVisualSearch`       | 视觉搜索连击与搜索             | `false`    | `CONFIG_WORKER_VISUAL_SEARCH`        |
 
-> 上游内置默认将 `doVisualSearch` 设为 `false`，本仓库模板预置为 `true`；如果账户没有该活动或不想执行，可改为 `false`。
+> 上游内置默认与本仓库模板都将 `doVisualSearch` 设为 `false`；需要时可自行改为 `true`。
 
 以下字段位于 `activities` 对象内：
 
@@ -406,13 +408,13 @@ Control API 提供运行状态 / 积分 / 运行历史 / 日志、启动 / 停�
 | `useAccountLocale`         | 根据账户国家推导查询语言 / 国家               | `true`               | `CONFIG_SEARCH_USE_ACCOUNT_LOCALE`      |
 | `maxSearchOnBingAttempts`  | 每个 Explore on Bing 活动的搜索次数           | `3`                  | `CONFIG_SEARCH_ON_BING_MAX_ATTEMPTS`    |
 | `runOnZeroPoints`          | 没有搜索积分时仍执行有界搜索                  | `false`              | `CONFIG_SEARCH_RUN_ON_ZERO_POINTS`      |
-| `scrollRandomResults`      | 可选：随机滚动结果页（仅浏览器模式）          | `false`              | `CONFIG_SEARCH_SCROLL_RANDOM`           |
-| `clickRandomResults`       | 可选：随机打开结果链接（仅浏览器模式）        | `false`              | `CONFIG_SEARCH_CLICK_RANDOM`            |
-| `searchResultVisitTime`    | 可选结果访问的停留时间                        | `10sec`              | `CONFIG_SEARCH_VISIT_TIME`              |
+| `scrollRandomResults`      | 可选：随机滚动结果页（仅浏览器模式）          | `true`               | `CONFIG_SEARCH_SCROLL_RANDOM`           |
+| `clickRandomResults`       | 可选：随机打开结果链接（仅浏览器模式）        | `true`               | `CONFIG_SEARCH_CLICK_RANDOM`            |
+| `searchResultVisitTime`    | 可选结果访问的停留时间                        | `20sec`              | `CONFIG_SEARCH_VISIT_TIME`              |
 | `searchDelay.min` / `.max` | 搜索之间的间隔                                | `6min` – `12min`     | `CONFIG_SEARCH_DELAY_MIN` / `_MAX`      |
 | `readDelay.min` / `.max`   | 阅读文章之间的间隔                            | `6min` – `11min`     | `CONFIG_SEARCH_READ_DELAY_MIN` / `_MAX` |
 
-> 📌 模板的搜索、阅读和任务间隔比上游更保守：`parallelSearching`、`scrollRandomResults`、`clickRandomResults` 均关闭，搜索间隔 6–12 分钟、阅读间隔 6–11 分钟。建议先用默认值观察，不要为了速度把间隔降得过低。
+> 📌 模板将 `scrollRandomResults`、`clickRandomResults` 和 `searchResultVisitTime` 对齐 V4-cn（默认开启、停留 20 秒），`parallelSearching` 仍关闭；搜索间隔 6–12 分钟、阅读间隔 6–11 分钟。如不需要随机结果访问，可在 `config.json` 中关闭；不建议为了速度把间隔降得过低。
 
 **国内推荐配置**（模板已内置，仅作关键字段示意）：
 
@@ -465,14 +467,15 @@ Control API 提供运行状态 / 积分 / 运行历史 / 日志、启动 / 停�
 <details>
 <summary><b>🧬 Humanize / 拟人化运行策略（精简版，默认关闭）</b></summary>
 
-`humanize.enabled=false`（默认）时，以下设置全部不生效。此功能在 V5-cn 中**只能通过 `config.json` 配置，不支持 `CONFIG_HUMANIZE_*` 环境变量**。
+`humanize.enabled=false`（默认）时，以下设置全部不生效。可通过 `config.json` 配置；除 `quietHours` 外均支持 `CONFIG_HUMANIZE_*` 环境变量覆盖。
 
-| 设置                                      | 说明                                                 | 模板默认值                      | 环境变量 |
-| ----------------------------------------- | ---------------------------------------------------- | ------------------------------- | -------- |
-| `humanize.enabled`                        | 总开关                                               | `false`                         | —        |
-| `humanize.quietHours`                     | 静默时段数组；运行中进入或启动时落在时段内会挂起等待 | 工作日 `12:00`–`14:30` 一条示例 | —        |
-| `humanize.searchTargetRatio.min` / `.max` | 每轮搜索目标完成比例随机区间（`0`–`1`）              | `0.85` – `1`                    | —        |
-| `humanize.skipWhenCompletedToday`         | 账户当天已成功跑完后，再次调度时跳过该账户           | `false`                         | —        |
+| 设置                                       | 说明                                                 | 模板默认值                      | 环境变量                                           |
+| ------------------------------------------ | ---------------------------------------------------- | ------------------------------- | -------------------------------------------------- |
+| `humanize.enabled`                         | 总开关                                               | `false`                         | `CONFIG_HUMANIZE_ENABLED`                          |
+| `humanize.quietHours`                      | 静默时段数组；运行中进入或启动时落在时段内会挂起等待 | 工作日 `12:00`–`14:30` 一条示例 | 仅 `config.json`                                   |
+| `humanize.searchTargetRatio.min` / `.max`  | 每轮搜索目标完成比例随机区间（`0`–`1`）              | `0.85` – `1`                    | `CONFIG_HUMANIZE_SEARCH_TARGET_RATIO_MIN` / `_MAX` |
+| `humanize.readToEarnArticles.min` / `.max` | 每轮 Read to Earn 的尝试篇数随机区间（整数）         | `7` – `10`                      | `CONFIG_HUMANIZE_READ_TO_EARN_MIN` / `_MAX`        |
+| `humanize.skipWhenCompletedToday`          | 账户当天已成功跑完后，再次调度时跳过该账户           | `false`                         | `CONFIG_HUMANIZE_SKIP_WHEN_COMPLETED`              |
 
 静默时段示例：
 
@@ -485,8 +488,8 @@ Control API 提供运行状态 / 积分 / 运行历史 / 日志、启动 / 停�
 
 - `days` 只支持**小写英文全名** `sunday` 到 `saturday`（不支持缩写，大小写需一致）；`start`、`end` 使用 `HH:MM`。
 - 使用本地时间判断；Docker 调度时区由 `TZ` 决定。`start > end` 表示跨午夜，`days` 指窗口开始的那一天。
-- `skipWhenCompletedToday` 的成功记录保存在 `logs/humanize-state.json`。当前 Compose 未挂载 `logs/`；重建容器后这份当天状态会清零，如需跨重建保留，请自行添加对应的卷挂载。
-- V5-cn **没有** V4 的 `humanize.readToEarnArticles`（阅读篇数随机区间）设置，Read to Earn 使用 V5 原生策略。
+- `readToEarnArticles` 对齐 V4-cn：浏览器尝试与随后的 API 回退**共用同一轮尝试预算**（失败、未确认和成功都计入）；未启用 Humanize 时仍使用 V5 默认的每轮最多 20 次。
+- `skipWhenCompletedToday` 的成功记录保存在 `logs/humanize-state.json`。Compose 已挂载 `./logs/`，重建容器后仍保留。
 
 </details>
 
@@ -527,7 +530,7 @@ Control API 提供运行状态 / 积分 / 运行历史 / 日志、启动 / 停�
 
 - 过滤规则按**英文原文**匹配，日志显示成中文不会改变关键字匹配；一条日志只要命中级别、关键词或正则中的任意一种规则就算匹配。
 - `debugLogs=true` 或 `npm run dev` 才会显示调试输出。
-- V5 的 Logger **不写入 V4 那种按天日志文件**；日志通过控制台、Control API 事件和 Webhook 输出。`logs/` 下目前只用于 Humanize 的当天状态文件。
+- 日志仍输出到控制台、Control API 事件和 Webhook，同时写入 `logs/` 下的按天文件：主进程为 `logs/YYYY-MM-DD.log`，cluster 工作进程为 `logs/YYYY-MM-DD.worker-<pid>.log`。日志保留 90 天；文件内容为显示译文，调试日志仍需 `debugLogs=true` 或 `npm run dev`。`logs/humanize-state.json` 是 Humanize 的当天状态，不是日志文件。
 - 正则表达式只能写在 `config.json` 中；数组类环境变量用逗号分隔。
 
 </details>
@@ -538,18 +541,20 @@ Control API 提供运行状态 / 积分 / 运行历史 / 日志、启动 / 停�
 
 全部在 `webhook` 对象下配置，**可同时开启多个**；所有渠道默认关闭：
 
-| 设置                                                                        | 说明                                            | 模板默认值 | 环境变量                                              |
-| --------------------------------------------------------------------------- | ----------------------------------------------- | ---------- | ----------------------------------------------------- |
-| `webhook.discord.enabled` / `.url`                                          | Discord Webhook 推送                            | `false`    | `CONFIG_DISCORD_ENABLED` / `_URL`                     |
-| `webhook.telegram.enabled` / `.botToken` / `.chatId`                        | Telegram 推送                                   | `false`    | `CONFIG_TELEGRAM_ENABLED` / `_BOTTOKEN` / `_CHATID`   |
-| `webhook.ntfy.enabled` / `.url` / `.topic` / `.token` 等                    | ntfy 推送                                       | `false`    | `CONFIG_NTFY_ENABLED`、`CONFIG_NTFY_URL` 等           |
-| `webhook.pushplus.enabled` / `.token` / `.title` / `.template` / `.channel` | PushPlus 微信推送                               | `false`    | `CONFIG_PUSHPLUS_ENABLED`、`CONFIG_PUSHPLUS_TOKEN` 等 |
-| `webhook.serverchan.enabled` / `.sendKey` / `.title`                        | Server酱（ServerChan）微信推送                  | `false`    | `CONFIG_SERVERCHAN_ENABLED` / `_SENDKEY` / `_TITLE`   |
-| `webhook.webhookLogFilter.*`                                                | Webhook 逐条日志过滤，结构同 `consoleLogFilter` | `false`    | `CONFIG_WEBHOOK_LOG_FILTER_*`                         |
+| 设置                                                                        | 说明                                              | 模板默认值 | 环境变量                                              |
+| --------------------------------------------------------------------------- | ------------------------------------------------- | ---------- | ----------------------------------------------------- |
+| `webhook.discord.enabled` / `.url`                                          | Discord Webhook 推送                              | `false`    | `CONFIG_DISCORD_ENABLED` / `_URL`                     |
+| `webhook.telegram.enabled` / `.botToken` / `.chatId`                        | Telegram 推送                                     | `false`    | `CONFIG_TELEGRAM_ENABLED` / `_BOTTOKEN` / `_CHATID`   |
+| `webhook.ntfy.enabled` / `.url` / `.topic` / `.token` 等                    | ntfy 推送                                         | `false`    | `CONFIG_NTFY_ENABLED`、`CONFIG_NTFY_URL` 等           |
+| `webhook.pushplus.enabled` / `.token` / `.title` / `.template` / `.channel` | PushPlus 微信运行汇总（每轮一条，不接收逐条日志） | `false`    | `CONFIG_PUSHPLUS_ENABLED`、`CONFIG_PUSHPLUS_TOKEN` 等 |
+| `webhook.serverchan.enabled` / `.sendKey` / `.title`                        | Server酱（ServerChan）运行汇总（每轮一条）        | `false`    | `CONFIG_SERVERCHAN_ENABLED` / `_SENDKEY` / `_TITLE`   |
+| `webhook.webhookLogFilter.*`                                                | Webhook 逐条日志过滤，结构同 `consoleLogFilter`   | `false`    | `CONFIG_WEBHOOK_LOG_FILTER_*`                         |
 
 > 💡 **国内推荐**：**PushPlus** 或 **Server酱**，两者都直达微信，不需要访问 Discord / Telegram。Discord、Telegram、ntfy 需要能访问对应服务。
 >
 > ⚠️ V5-cn **没有 ClawBot 推送**（V4-cn 已标注不推荐并计划下线，V5 未移植）；请使用 PushPlus 或 Server酱。
+>
+> ℹ️ PushPlus / Server酱只在每轮结束时发送一条整体运行汇总，不受 `webhook.webhookLogFilter` 的逐条日志过滤影响；需要逐条日志通知时可启用 Discord / Telegram / ntfy。
 
 <details>
 <summary><b>💬 微信推送配置示例（PushPlus / Server酱）</b></summary>
@@ -585,7 +590,7 @@ CONFIG_SERVERCHAN_SENDKEY=SCT你的Server酱SendKey
 
 - PushPlus：`token` 必填；`title` 默认 `Microsoft-Rewards-Script`，`template` 默认 `txt`，`channel` 默认空。
 - Server酱：`sendKey` 必填；`title` 默认 `Microsoft-Rewards-Script`。
-- 虽然不是必须，仍建议用 `webhook.webhookLogFilter` 控制哪些日志会进入推送，避免消息过多。
+- 每轮正常结束、部分失败或被取消而进入收尾时，主进程只发送一条最终汇总；内容包含运行状态、处理账户数、积分变化和耗时、未完成账号及原因。`webhook.webhookLogFilter` 只控制 Discord / Telegram / ntfy 的逐条日志推送，不影响微信汇总。
 
 </details>
 
@@ -671,7 +676,7 @@ gmya.net 免费档有限流。可到 [gmya.net](https://gmya.net) 获取 appkey�
 <details>
 <summary><b>日志文件在哪里？</b></summary>
 
-V5 没有 V4 的 `logs/YYYY-MM-DD.log` 按天日志文件。运行输出在控制台、Control API 的实时事件和 Webhook 中；排查时可开 `debugLogs=true` 或使用 `npm run dev`，错误诊断在 `diagnostics/`。`logs/humanize-state.json` 是 Humanize 的“当天已成功”状态，不是日志文件。
+V5-cn 现在会写入 `logs/YYYY-MM-DD.log` 按天日志；cluster 模式下每个工作进程另写成 `logs/YYYY-MM-DD.worker-<pid>.log`。日志保留 90 天，运行输出还在控制台、Control API 的实时事件和 Webhook 中。排查时可开 `debugLogs=true` 或使用 `npm run dev`；错误诊断在 `diagnostics/`。`logs/humanize-state.json` 是 Humanize 的“当天已成功”状态，不是日志文件。Docker 部署的日志在宿主机 `./logs/`。
 
 </details>
 
@@ -679,10 +684,10 @@ V5 没有 V4 的 `logs/YYYY-MM-DD.log` 按天日志文件。运行输出在控�
 
 ## ⚠️ 注意事项
 
-- `.env` 含账号密码或 TOTP 密钥，**严禁提交或分享**；`sessions/`、`logs/humanize-state.json`、`diagnostics/` 可能含账号、Cookie、邮箱或截图，也不要公开贴出。提交 Issue 前先脱敏。
+- `.env` 含账号密码或 TOTP 密钥，**严禁提交或分享**；`sessions/`、`logs/`（日志和 humanize 状态）、`diagnostics/` 可能含账号、Cookie、邮箱或截图，也不要公开贴出。提交 Issue 前先脱敏。
 - 人工登录需要交互终端和图形桌面；**不要**在后台 API 或 Docker 容器中等待输入邮箱验证码，先在本地创建并备份 `sessions/`。
 - V4 与 V5 配置不兼容；不要把 V4 的 `config.json` 复制给 V5。**不要在同一天用 V4 和 V5 跑同一个账号**（迁移状态文档建议两个版本隔天运行）。
-- 国内适配仍处于验证阶段：本仓库已通过 `npm ci`、21 个单元测试（Humanize / 中文日志短语）和 `npm run check`，但**还没有完成真实账号的 V5 主链路回归**（搜索、签到、offer 解析、推送）。首次使用请先用测试账号观察，完整状态见 [docs/v5-cn.md](docs/v5-cn.md)。
+- 国内适配仍处于验证阶段：本仓库已通过 `npm ci`、38 个单元测试（Humanize / Read-to-Earn 预算与回退合并 / 中文日志短语 / 运行汇总、通知路由与文件日志）和 `npm run check`，但**还没有完成真实账号的 V5 主链路回归**（搜索、签到、offer 解析、推送）。首次使用请先用测试账号观察，完整状态见 [docs/v5-cn.md](docs/v5-cn.md)。
 - 本地运行保留默认 `headless: false` 可直接看到浏览器；无桌面环境改 `true` 或使用 Docker。修改配置前备份 `config.json`，升级前备份 `sessions/`、`.env` 和 `config/`。
 - 不要为了追求速度缩小搜索 / 阅读 / 任务延迟；遇到明确的机器人警告时，建议停止并暂停使用该账号，不要开启 `continueOnBotWarning`。
 
@@ -694,11 +699,12 @@ V5 没有 V4 的 `logs/YYYY-MM-DD.log` 按天日志文件。运行输出在控�
 
 - 国内查询源：gmya.net 聚合百度 / 头条 / 抖音 / 微博 / 知乎，免费档限流退避与多源回退；392 条中文查询词
 - 国内默认值：`queryEngines` 默认 `china,local`，搜索 / 阅读间隔采用较保守的值
-- PushPlus / Server酱微信推送
+- PushPlus / Server酱每轮运行汇总（只发汇总，不逐条转发日志）；Discord / Telegram / ntfy 继续接收逐条日志
 - 出口层常用日志中文显示（`logLanguage` 可在 `zh` / `en` 切换）
-- 精简版 Humanize：静默时段、搜索目标比例、当天已完成后跳过
+- 按天日志文件（主进程 / cluster worker 分文件，保留 90 天）
+- 精简版 Humanize：静默时段、搜索目标比例、Read-to-Earn 篇数范围、当天已完成后跳过；支持 6 个 `CONFIG_HUMANIZE_*` 环境变量
 - 签到状态识别、FIDO 登录域识别的本地修正
-- Docker 构建时 Chromium 下载走 npmmirror；默认 `TZ=Asia/Shanghai`、`IMAGE_TAG` 可自定义
+- Windows `setup.bat` / `run.bat` 快捷脚本；Docker 构建时 Chromium 走 npmmirror、可用 `DEBIAN_MIRROR` 切换 Debian 镜像源，默认 `TZ=Asia/Shanghai`、`IMAGE_TAG` 可自定义；`logs/` 持久化
 
 > 📌 **上游与适配状态**：已同步上游 `upstream/v5`（截至 2026-12-16 包含 #652、#653 更新）。V5 对配置和目录结构做了大重构，`v4` 与 `v5` 互不兼容；上游仍在持续演进，V5-cn 的适配缺口记录在 [docs/v5-cn.md](docs/v5-cn.md)。`V4-cn` 仍是默认主力分支，`v5-cn` 当前是持续适配 / 验证分支。
 

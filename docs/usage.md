@@ -317,20 +317,20 @@ npm run manual-login -- user@example.com --platform both --fresh
 
 在 `searchSettings` 内设置这些字段。
 
-| 设置                      | 默认值                                               | 用途                                               | 环境变量覆盖                                                    |
-| ------------------------- | ---------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------- |
-| `parallelSearching`       | `true`                                               | 让桌面端和移动端工作重叠进行。                     | `CONFIG_SEARCH_PARALLEL`                                        |
-| `searchDelay`             | `30sec–1min`                                         | 搜索之间的间隔。                                   | `CONFIG_SEARCH_DELAY_MIN` / `CONFIG_SEARCH_DELAY_MAX`           |
-| `readDelay`               | `30sec–1min`                                         | 文章阅读的停顿。                                   | `CONFIG_SEARCH_READ_DELAY_MIN` / `CONFIG_SEARCH_READ_DELAY_MAX` |
-| `maxSearchOnBingAttempts` | `3`                                                  | 每个优惠的 Explore 搜索次数；正整数。              | `CONFIG_SEARCH_ON_BING_MAX_ATTEMPTS`                            |
-| `maxBonusSearches`        | `110`                                                | 奖励搜索上限；`0` 表示禁用，最大 `1000`。          | `CONFIG_SEARCH_MAX_BONUS_SEARCHES`                              |
-| `runOnZeroPoints`         | `false`                                              | 在没有剩余搜索积分时允许有限次数的搜索。           | `CONFIG_SEARCH_RUN_ON_ZERO_POINTS`                              |
-| `clusterSearch`           | `true`                                               | 为每个主题添加相关的 Bing 建议。                   | `CONFIG_SEARCH_CLUSTER`                                         |
-| `useAccountLocale`        | `true`                                               | 优先使用根据账号所在国家/地区推导的查询语言/国家。 | `CONFIG_SEARCH_USE_ACCOUNT_LOCALE`                              |
-| `queryEngines`            | `["google", "local", "wikipedia", "rss.googleNews"]` | 主题来源；至少一个。                               | `CONFIG_SEARCH_QUERY_ENGINES`                                   |
-| `scrollRandomResults`     | `false`                                              | 浏览器模式下可选的结果页滚动。                     | `CONFIG_SEARCH_SCROLL_RANDOM`                                   |
-| `clickRandomResults`      | `false`                                              | 浏览器模式下可选的结果访问。                       | `CONFIG_SEARCH_CLICK_RANDOM`                                    |
-| `searchResultVisitTime`   | `"10sec"`                                            | 可选的结果访问所停留的时间。                       | `CONFIG_SEARCH_VISIT_TIME`                                      |
+| 设置                      | 默认值               | 用途                                               | 环境变量覆盖                                                    |
+| ------------------------- | -------------------- | -------------------------------------------------- | --------------------------------------------------------------- |
+| `parallelSearching`       | `false`              | 让桌面端和移动端工作重叠进行。                     | `CONFIG_SEARCH_PARALLEL`                                        |
+| `searchDelay`             | `6min–12min`         | 搜索之间的间隔。                                   | `CONFIG_SEARCH_DELAY_MIN` / `CONFIG_SEARCH_DELAY_MAX`           |
+| `readDelay`               | `6min–11min`         | 文章阅读的停顿。                                   | `CONFIG_SEARCH_READ_DELAY_MIN` / `CONFIG_SEARCH_READ_DELAY_MAX` |
+| `maxSearchOnBingAttempts` | `3`                  | 每个优惠的 Explore 搜索次数；正整数。              | `CONFIG_SEARCH_ON_BING_MAX_ATTEMPTS`                            |
+| `maxBonusSearches`        | `110`                | 奖励搜索上限；`0` 表示禁用，最大 `1000`。          | `CONFIG_SEARCH_MAX_BONUS_SEARCHES`                              |
+| `runOnZeroPoints`         | `false`              | 在没有剩余搜索积分时允许有限次数的搜索。           | `CONFIG_SEARCH_RUN_ON_ZERO_POINTS`                              |
+| `clusterSearch`           | `true`               | 为每个主题添加相关的 Bing 建议。                   | `CONFIG_SEARCH_CLUSTER`                                         |
+| `useAccountLocale`        | `true`               | 优先使用根据账号所在国家/地区推导的查询语言/国家。 | `CONFIG_SEARCH_USE_ACCOUNT_LOCALE`                              |
+| `queryEngines`            | `["china", "local"]` | 主题来源；至少一个。                               | `CONFIG_SEARCH_QUERY_ENGINES`                                   |
+| `scrollRandomResults`     | `true`               | 浏览器模式下可选的结果页滚动。                     | `CONFIG_SEARCH_SCROLL_RANDOM`                                   |
+| `clickRandomResults`      | `true`               | 浏览器模式下可选的结果访问。                       | `CONFIG_SEARCH_CLICK_RANDOM`                                    |
+| `searchResultVisitTime`   | `"20sec"`            | 可选的结果访问所停留的时间。                       | `CONFIG_SEARCH_VISIT_TIME`                                      |
 
 **搜索行为**
 
@@ -342,6 +342,22 @@ npm run manual-login -- user@example.com --platform both --fresh
 - 崩溃的可选结果访问会关闭其弹窗并产生一条警告。
 - 浏览器点击使用 Ghostclick；滚动使用共享的鼠标滚轮例程。
 - 同意消息会在操作控件之前处理；被阻止的同意会使任务保持未完成状态。
+
+### Humanize（v5-cn，默认关闭）
+
+`humanize.enabled=false` 时以下设置不生效。除 `quietHours` 只能写在 JSON 中外，其余字段均可用 `.env` / Compose 环境变量覆盖。
+
+| 字段                              | 默认值                        | 说明                                                                    | 环境变量                                           |
+| --------------------------------- | ----------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------- |
+| `enabled`                         | `false`                       | 总开关。                                                                | `CONFIG_HUMANIZE_ENABLED`                          |
+| `quietHours`                      | 工作日 `12:00–14:30` 一条示例 | 运行中进入或启动时位于静默时段会挂起等待。                              | 仅 JSON                                            |
+| `searchTargetRatio.min` / `.max`  | `0.85`–`1`                    | 每轮搜索目标完成比例随机区间。                                          | `CONFIG_HUMANIZE_SEARCH_TARGET_RATIO_MIN` / `_MAX` |
+| `readToEarnArticles.min` / `.max` | `7`–`10`                      | 每轮 Read to Earn 尝试篇数随机区间（整数）；浏览器与 API 回退共用预算。 | `CONFIG_HUMANIZE_READ_TO_EARN_MIN` / `_MAX`        |
+| `skipWhenCompletedToday`          | `false`                       | 当天已成功跑完后跳过该账户。                                            | `CONFIG_HUMANIZE_SKIP_WHEN_COMPLETED`              |
+
+- `quietHours` 的 `days` 只支持小写英文全名，`start` / `end` 使用 `HH:MM` 本地时间；`start > end` 表示跨午夜。
+- 关闭 Humanize 时 Read to Earn 沿用 V5 默认的每轮最多 20 次；开启后随机区间内的尝试预算同时覆盖浏览器尝试和随后的 API 回退。
+- `logs/humanize-state.json` 记录当天已成功的账号；由主进程在运行收尾时写入。
 
 ### 查询来源
 
@@ -412,6 +428,8 @@ RSS 选择器遵循 `rss`、`rss.<site>` 或 `rss.<site>.<feed>`；参见[订阅
 - API 会区分未完成的工作与不可用/不适用的活动。
 - 由 rewards、结果访问和 MSN 阅读打开的弹窗会按点击逐个清理。
 - 诊断信息保存在 `diagnostics/` 下；分享前请先检查。
+- 日志同时写入 `logs/YYYY-MM-DD.log`（主进程）或 `logs/YYYY-MM-DD.worker-<pid>.log`（cluster 工作进程），保留 90 天；文件内容为显示译文，调试日志仍需 `debugLogs=true` 或 `-dev`。
+- Docker Compose 已挂载 `./logs/`，包括日志文件和 `humanize-state.json`。
 
 **日志过滤**
 
@@ -435,17 +453,21 @@ RSS 选择器遵循 `rss`、`rss.<site>` 或 `rss.<site>.<feed>`；参见[订阅
 
 在 `webhook` 下设置各个服务。
 
-环境变量名使用 `CONFIG_DISCORD_*`、`CONFIG_TELEGRAM_*` 或 `CONFIG_NTFY_*`；参见下方示例。
+环境变量名使用 `CONFIG_DISCORD_*`、`CONFIG_TELEGRAM_*`、`CONFIG_NTFY_*`、`CONFIG_PUSHPLUS_*` 或 `CONFIG_SERVERCHAN_*`；参见下方示例。
 
-| 服务       | 启用与配置                      | 可选字段                                      |
-| ---------- | ------------------------------- | --------------------------------------------- |
-| `discord`  | `enabled`、`url`                | -                                             |
-| `telegram` | `enabled`、`botToken`、`chatId` | -                                             |
-| `ntfy`     | `enabled`、`url`                | `topic`、`token`、`title`、`tags`、`priority` |
+| 服务         | 启用与配置                      | 可选字段                                      |
+| ------------ | ------------------------------- | --------------------------------------------- |
+| `discord`    | `enabled`、`url`                | -                                             |
+| `telegram`   | `enabled`、`botToken`、`chatId` | -                                             |
+| `ntfy`       | `enabled`、`url`                | `topic`、`token`、`title`、`tags`、`priority` |
+| `pushplus`   | `enabled`、`token`              | `title`、`template`、`channel`                |
+| `serverchan` | `enabled`、`sendKey`            | `title`                                       |
 
 - 所有服务默认禁用。
 - ntfy 默认值：标题 `Microsoft-Rewards-Script`，标签 `["bot", "notify"]`，优先级 `3`（范围 `1–5`）。
 - 技术性调试输出不会发送到通知 webhook。
+- Discord / Telegram / ntfy 接收逐条日志，并受 `webhook.webhookLogFilter` 控制。
+- PushPlus / ServerChan **只接收每轮结束时的运行汇总**（正常结束、部分失败或被取消收尾时各最多一条），不接收逐条日志，也不受 `webhook.webhookLogFilter` 影响。汇总由主进程唯一生成，包含状态、处理账户数、积分与耗时、未完成账号及原因。
 
 Discord 设置示例：
 
